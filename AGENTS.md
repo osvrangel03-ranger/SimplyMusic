@@ -1,0 +1,64 @@
+# Guía para continuar SimplyMusic
+
+Para cualquier persona o agente de IA que retome el proyecto. Lee esto y después [PROGRESO.md](PROGRESO.md), que tiene el
+estado, las decisiones y lo que falta. El código, los comentarios y los textos de la app están en español.
+
+## Mapa
+
+| Archivo | Qué hace |
+| --- | --- |
+| `pc/pagina.js` | Corre dentro de music.youtube.com antes que la página: portada, quita anuncios, manda órdenes al reproductor y emite `nuestro-estado` cada 500 ms |
+| `pc/interfaz.js` | **Toda la interfaz, de PC y de celular**, en un shadow DOM. El modo celular es `MOVIL` y su diseño, `CSS_MOVIL` |
+| `pc/SimplyMusic.cs` | Ventana de Windows, filtros de red y banco de pruebas |
+| `pc/Descargas.cs` | Carpeta, registro, fila de descargas y sincronización en Windows |
+| `movil/app/src/main/java/app/simplymusic/Motor.java` | Página, extensión, foco de audio y controles del sistema en Android |
+| `…/Fondo.java`, `…/Pantalla.java` | Servicio con notificación, y la pantalla con sus permisos |
+| `…/Descargas.java` | Lo mismo que `Descargas.cs`. **Si cambias uno, cambia el otro** |
+| `…/ServidorLocal.java` | Sirve la música y la página sin internet en 127.0.0.1, con una clave que cambia en cada arranque |
+| `movil/app/src/main/assets/ext/` | Extensión de GeckoView: `fondo.js` (bloqueos), `puente.js` e `inicio.js` (mensajes y modo celular) |
+| `pc/icono.py` | Genera el icono |
+
+`pagina.js` e `interfaz.js` se editan solo en `pc/`; Gradle los copia a la extensión de Android al compilar.
+
+## Mensajes entre la interfaz y el programa
+
+La interfaz manda `{accion, …}`: `registro`, `bajar`, `sincronizar`, `soltar`, `eliminar`, `cancelar`, `tema`, `sinRed`,
+`reintentar`, `abrirCarpeta`, `cambiarCarpeta` (PC) y `salir` (Android).
+El programa contesta `{tipo, …}`: `registro`, `avance`, `mensaje` y `atras` (Android).
+
+## Reglas que no se rompen
+
+1. **La app no modifica la cuenta.** Las listas de bloqueo están en `SimplyMusic.cs` y en `fondo.js`, y deben ser iguales.
+2. **Una playlist vacía o leída a medias nunca borra descargas.** Siempre se pregunta antes de sincronizar.
+3. **El descargador nunca recibe la sesión**, solo identificadores de canciones. Va despacio a propósito.
+4. **Nunca subas** `pc/app/datos/` (sesión de Google) ni `movil/firma/` (llave del APK).
+5. La carátula grande solo se abre si se toca la barra. Nada de efectos que gasten recursos.
+6. No copies código de otras apps sin conservar su licencia y su crédito.
+
+## Probar en Windows
+
+```powershell
+pc\app\SimplyMusic.exe --prueba C:\temp\prueba C:\temp\guion.js
+```
+
+Corre en silencio y con un perfil aparte, sin la cuenta. El guion lleva pasos de JavaScript separados por `//---`; cada uno
+deja su resultado en `prueba.log` y una foto `prueba-N.png`. Dentro del guion, `nuestro` da acceso a la interfaz
+(`nuestro.verLocal()`, `nuestro.raiz`, `nuestro.audio`, `nuestro.mando`). Con `--sin-internet` se corta la red.
+
+La extensión de Android se puede probar en Firefox de escritorio con un perfil temporal, a 360 × 740.
+Ahí hay que apagar `network.lna.blocking`; en la app ese permiso lo concede `Motor.java`.
+
+## Firmar el APK
+
+Sin `movil/firma/`, el APK se firma con la llave de pruebas de Android. Para usar una propia, crea `movil/firma/simplymusic.jks`
+con el alias `simplymusic` y `movil/firma/firma.properties` con la línea `clave=…`. Android solo actualiza una app instalada si
+la firma es la misma: guarda un respaldo privado de esa carpeta. En cada versión sube `numero` en `movil/app/build.gradle`.
+
+## Si algo deja de funcionar
+
+| Síntoma | Dónde mirar |
+| --- | --- |
+| Fallan las descargas | Actualiza yt-dlp: en `pc/compilar.ps1` cambia versión y suma; en Android se actualiza solo cada semana |
+| Pantallas vacías o "No pude cargar esta pantalla" | YouTube cambió sus datos: `cancion`, `ficha` y `paginas` en `interfaz.js` |
+| Aparecen anuncios | `limpiar` en `pagina.js` y las listas de bloqueo |
+| No responden Siguiente o la cola | Selectores `ytmusic-player-bar` y `ytmusic-player-queue-item` |

@@ -1,0 +1,93 @@
+# SimplyMusic: estado y decisiones
+
+- **Estado:** en uso en Windows y en Android (Samsung S23) desde el 2026-12-25. Código abierto bajo GPL-3.0
+- **Para retomarlo:** empieza por [AGENTS.md](AGENTS.md)
+- **Inicio:** 2026-12-25
+
+## Qué es
+
+Un reproductor personal que abre la web oficial de YouTube Music por dentro, con interfaz propia,
+sin anuncios y recortada. La página resuelve la conexión y los tokens; nosotros no imitamos su API.
+El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anuncios y descargar puede ir contra los términos de YouTube.
+
+## Archivos
+
+| Archivo | Qué hace |
+| --- | --- |
+| `pc/SimplyMusic.cs` | Ventana, bloqueo de anuncios y de cambios a la cuenta, pruebas |
+| `pc/Descargas.cs` | Carpeta de música, registro, fila de descargas y sincronización |
+| `pc/herramientas/yt-dlp.exe` | Descargador libre, 2026.12.12, de su GitHub oficial (SHA-256 verificado). Necesita Node y FFmpeg. No se sube: lo baja `compilar.ps1` |
+| `pc/local.html` | Página vacía propia donde vive la interfaz cuando no hay internet |
+| `pc/pagina.js` | Limpia la página oficial y le manda órdenes al reproductor |
+| `pc/interfaz.js` | Nuestra interfaz completa (playlists, listas, búsqueda, barra, carátula, temas) |
+| `pc/compilar.ps1` | Compila con Visual Studio, sin descargar nada. Resultado: `pc/app/SimplyMusic.exe` |
+| `pc/app/datos/` | Perfil del navegador. Al iniciar sesión guarda la cuenta: **no compartir ni subir** |
+
+## Decisiones
+
+- C# y no Rust: ya había compilador, y el peso está en WebView2, no en la ventana.
+- Glassy Music abre la web oficial, como nosotros. Zuno usa por defecto su propio motor y deja el
+  reproductor de YouTube como respaldo. No se copió código de ninguna.
+- **Solo lectura:** la app bloquea me gusta, edición de playlists, suscripciones y subidas.
+- **Diseño (25-dic):** estilo Android puro con estructura tipo Spotify. Las carátulas se quedan,
+  pero la grande solo se abre al tocar la barra. Blanco o negro; colores favoritos después (`--acento`).
+- La interfaz es web para poder reutilizarla en Android. "Explorar" ya es propio; la página oficial
+  queda solo como respaldo y nunca se ve al arrancar.
+
+- **Descargas (25-dic):** carpeta visible `Música\SimplyMusic` (se puede cambiar), M4A con carátula. El registro
+  está en `.simplymusic` dentro de esa carpeta, pero mandan los archivos. yt-dlp nunca recibe la cuenta.
+- Al iniciar y cada 30 min compara las playlists sincronizadas y pregunta. Lo quitado va a la Papelera solo si no está
+  en otra playlist ni se bajó suelto. Una lista vacía o leída a medias nunca borra.
+- Sin internet todos los menús avisan y **Local** sigue funcionando.
+
+- **Logo (25-dic):** corchea negra hundida en un cuadrado blanco, acabado 3 de `logo/corchea.png`. Se descartó
+  la nota en forma de M (`logo/opciones.png`). La portada usa la misma silueta, lisa. Lo genera `pc/icono.py`.
+- Minimizar baja a la barra de tareas y la música sigue. Se quitó el icono junto al reloj: parecía que la app se cerraba.
+
+## Pendiente
+
+- [x] Iniciar sesión en PC
+- [x] Sus playlists aparecen en la interfaz nueva
+- [x] "Me gusta" está vacío de verdad (confirmado por el autor)
+- [x] El autor descargó una playlist suya (27 de 28) y vio aparecer una canción nueva al abrir
+- [x] Nombre e icono propios (`pc/icono.py` genera el `.ico`)
+- [ ] Usarlo unos días con música real antes de agregar funciones
+- [x] Android probado por el autor en su S23: abre, suena con la pantalla apagada y descarga playlists
+- [ ] Android sin confirmar: controles en la pantalla de bloqueo, modo avión y llamadas durante la música
+- [ ] Ideas para después: colores favoritos (`--acento`)
+- [x] Descargador para usar sin internet
+
+## Android (`movil/`)
+
+- **Misma interfaz:** `pagina.js` e `interfaz.js` se copian de `pc/` al compilar. El modo celular se activa con `window.__movil`.
+- GeckoView 162 (motor de Firefox) con una extensión propia en `assets/ext`: bloquea anuncios y cambios a la cuenta.
+- `Motor.java` (página, controles, foco de audio), `Fondo.java` (servicio y notificación), `Pantalla.java`,
+  `Descargas.java` (igual que `Descargas.cs`, con youtubedl-android) y `ServidorLocal.java` (sirve la música en 127.0.0.1 con clave).
+- La música queda en `Música/SimplyMusic`, sin carátula dentro del archivo porque no se incluyó FFmpeg. Lo quitado se borra; no hay Papelera.
+- Se arma con `movil/armar.ps1`. Usa `JAVA_HOME`, `ANDROID_HOME` y Gradle; en la PC del autor las busca solas en `Tools` de su carpeta de usuario.
+- **`movil/firma/` no se comparte ni se pierde:** sin esa llave no se puede actualizar la app ya instalada.
+- Solo celulares de 64 bits con Android 8 o más nuevo.
+- Probado sin celular: interfaz y extensión en Firefox 162 a 360 px, y el código de descargas y servidor en la PC con piezas simuladas.
+- Para ver errores sin cable: depuración inalámbrica (`adb pair`).
+
+## Pruebas (2026-12-25, silenciadas y sin cuenta)
+
+- Seis minutos, 21 canciones: sin anuncios ni errores; carga máxima entre canciones, unos 2 s.
+- Memoria total estable: 308 a 325 MB. En una prueba corta anterior, el recorte ahorró entre 15 y 50 MB.
+- Comparación en paralelo: sin ajustes salió un anuncio de unos 33 s; con ajustes, ninguno.
+- Funcionan: pausa, avance, volumen, siguiente, cambio automático, búsqueda, playlists y cola.
+- Sin probar: botón Anterior, sesión iniciada, uso de horas y audio audible.
+
+### Versión 1 (interfaz propia)
+
+- Pasaron: búsqueda, cola, anterior, minimizada, playlist de 808 canciones, falla simulada y bloqueo de cambios.
+- Memoria: 333 MB en una prueba corta. "Mis playlists" se probó con datos públicos, no con la cuenta.
+- Para probar: `SimplyMusic.exe --prueba <salida> <guion.js>` (silenciado y con perfil aparte).
+
+### Descargas y sin internet (sin cuenta, silenciado)
+
+- Pasaron: descarga, canción inexistente, registro, tocar desde Local, avance, aviso de cambios, sincronizar con una
+  quitada y una nueva, arranque sin red (con y sin caché), perder la red con música local, recuperarla y detener una descarga.
+- En línea y Local no suenan a la vez. Me gusta y editar playlist siguen bloqueados (403).
+- Sin probar: playlist larga completa, aviso con la cuenta real, cambiar carpeta y teclas multimedia.
+- `--sin-internet` junto con `--prueba` corta la red.

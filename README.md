@@ -1,0 +1,65 @@
+<p align="center"><img src="pc/icono.png" width="128" alt="Icono de SimplyMusic: una corchea negra sobre un cuadrado blanco"></p>
+<h1 align="center">SimplyMusic</h1>
+
+Un reproductor ligero para **Windows** y **Android** que usa la página oficial de YouTube Music como motor y le pone una
+interfaz propia: minimalista, en blanco o negro, sin anuncios y con tu música descargada disponible sin internet.
+
+*A lightweight Windows and Android player that runs the official YouTube Music web app underneath a clean interface of its
+own, with offline downloads. Documentation is in Spanish.*
+
+## Qué hace
+
+- Reproduce tus playlists, "Me gusta", Explorar y la búsqueda con tu propia cuenta.
+- **Solo observa:** bloquea las peticiones que cambiarían tu cuenta (me gusta, editar playlists, suscripciones, subidas).
+- Descarga canciones y playlists a una carpeta normal, y no vuelve a bajar lo que ya está.
+- Avisa cuando una playlist cambió y pregunta antes de bajar lo nuevo o quitar lo que ya no está.
+- Sin internet, el menú **Local** sigue funcionando.
+- En Android la música sigue con la pantalla apagada y se controla desde la notificación.
+
+## Cómo funciona
+
+La página oficial se encarga de la conexión y la reproducción. SimplyMusic la oculta, le quita los anuncios y dibuja su
+interfaz encima. No imita el protocolo de YouTube, así que hay menos piezas que se rompen cuando algo cambia.
+
+| | Windows | Android |
+| --- | --- | --- |
+| Motor | WebView2 | GeckoView |
+| Programa | C# (WPF) | Java |
+| Interfaz | `pc/pagina.js` y `pc/interfaz.js` | Los mismos archivos |
+| Descargas | yt-dlp | youtubedl-android (yt-dlp) |
+
+## Compilar
+
+**Windows.** Necesita Visual Studio con las herramientas de C# de escritorio. Para descargar música, también Node y FFmpeg en el `PATH`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File pc\compilar.ps1
+```
+
+El programa queda en `pc\app\SimplyMusic.exe`. La primera vez baja yt-dlp de su GitHub oficial y comprueba que sea auténtico.
+
+**Android.** Necesita JDK 17 o más nuevo, Gradle 9.9.4 y el SDK de Android (plataforma 37.2 y build-tools 37.0.0), con
+`JAVA_HOME` y `ANDROID_HOME` configurados.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File movil\armar.ps1
+```
+
+Funciona en celulares de 64 bits (arm64) con Android 8 o más nuevo. Para usar tu propia firma, lee [AGENTS.md](AGENTS.md).
+
+## Privacidad
+
+No hay servidores propios, estadísticas ni registro. La sesión de Google se guarda solo en tu equipo, dentro del navegador
+integrado. El descargador recibe únicamente los identificadores de las canciones, nunca tu cuenta.
+
+## Aviso
+
+Proyecto personal y educativo, sin relación con Google, YouTube ni YouTube Music, que son marcas de sus dueños. Bloquear
+anuncios y descargar contenido puede ir contra los [términos de YouTube](https://www.youtube.com/t/terms). Úsalo bajo tu
+responsabilidad, respeta los derechos de autor y apoya a los artistas.
+
+## Créditos y licencia
+
+Las apps y bibliotecas que hicieron posible este proyecto están en [CREDITOS.md](CREDITOS.md).
+
+SimplyMusic es software libre bajo la [GPL-3.0](LICENSE).

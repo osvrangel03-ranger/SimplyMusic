@@ -1,0 +1,10 @@
+{
+  "manifest_version": 2, "name": "SimplyMusic", "version": "1.0",
+  "browser_specific_settings": { "gecko": { "id": "simplymusic@app", "strict_min_version": "128.0" } },
+  "permissions": ["nativeMessaging", "nativeMessagingFromContent", "geckoViewAddons", "webRequest", "webRequestBlocking", "*://*/*"],
+  "background": { "scripts": ["fondo.js"] },
+  "content_scripts": [
+    { "matches": ["https://music.youtube.com/*", "http://127.0.0.1/*"], "js": ["puente.js"], "run_at": "document_start" },
+    { "matches": ["https://music.youtube.com/*", "http://127.0.0.1/*"], "js": ["inicio.js", "pagina.js", "interfaz.js"], "run_at": "document_start", "world": "MAIN" }
+  ]
+}
