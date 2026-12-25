@@ -15,11 +15,11 @@ import org.mozilla.geckoview.*;
 
 /** Vive mientras haya música: aquí están la página, la extensión, las descargas y los controles del sistema. */
 public class Motor extends Application implements Descargas.Avisar {
-    static final String INICIO = "https://music.youtube.com/", CANAL = "musica";
+    static final String INICIO = "https://music.youtube.com/", CANAL = "musica", CERRAR = "app.simplymusic.CERRAR";
     static Motor yo;
     final Handler hilo = new Handler(Looper.getMainLooper());
     GeckoSession sesion; Pantalla pantalla; Descargas descargas; private ServidorLocal servidor; private GeckoRuntime runtime; private WebExtension.Port puerto;
-    boolean puedeVolver, enNuestra, sonando, descargando, oscuro; String textoDescarga = "", titulo = "", artista = ""; Bitmap caratula;
+    boolean puedeVolver, enNuestra, sonando, descargando, oscuro, cerrado; String textoDescarga = "", titulo = "", artista = ""; Bitmap caratula;
     android.media.session.MediaSession controles; private org.mozilla.geckoview.MediaSession pagina;
     private double dura, seg; private long segCuando; private boolean pausadoPorOtro; private int vueltaFoto;
     private AudioManager audio; private AudioFocusRequest foco; private PowerManager.WakeLock despierto;
@@ -32,9 +32,11 @@ public class Motor extends Application implements Descargas.Avisar {
         audio = getSystemService(AudioManager.class);
         despierto = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SimplyMusic:musica"); despierto.setReferenceCounted(false);
         registerReceiver(new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { if (pagina != null && sonando) pagina.pause(); } }, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); // se desconectaron los audífonos
+        BroadcastReceiver cerrar = new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { detener(); } }; IntentFilter cual = new IntentFilter(CERRAR);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(cerrar, cual, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(cerrar, cual);
         controles = new android.media.session.MediaSession(this, "SimplyMusic");
         controles.setCallback(new android.media.session.MediaSession.Callback() {
-            @Override public void onPlay() { orden("tocar"); } @Override public void onPause() { orden("pausa"); } @Override public void onStop() { orden("pausa"); }
+            @Override public void onPlay() { orden("tocar"); } @Override public void onPause() { orden("pausa"); } @Override public void onStop() { detener(); } // al quitar la notificación
             @Override public void onSkipToNext() { orden("sig"); } @Override public void onSkipToPrevious() { orden("ant"); }
             @Override public void onSeekTo(long ms) { if (pagina != null) pagina.seekTo(ms / 1000.0, false); }
         }, hilo);
@@ -127,11 +129,20 @@ public class Motor extends Application implements Descargas.Avisar {
         switch (o) { case "tocar": pagina.play(); break; case "pausa": pagina.pause(); break; case "alternar": if (sonando) pagina.pause(); else pagina.play(); break; case "sig": pagina.nextTrack(); break; case "ant": pagina.previousTrack(); break; }
     }
 
+    /** Se quitó la notificación o se cerró la app: la música se detiene de verdad. Las descargas siguen. */
+    void detener() {
+        cerrado = true; pausadoPorOtro = false; if (pagina != null) pagina.pause();
+        if (enNuestra && puerto != null) try { puerto.postMessage(new JSONObject().put("tipo", "pausar")); } catch (JSONException | RuntimeException e) { /* ya se pausó arriba */ }
+        if (foco != null) audio.abandonAudioFocusRequest(foco);
+        cambio();
+        hilo.postDelayed(() -> { if (cerrado && sonando) { if (pagina != null) pagina.stop(); sonando = false; cambio(); } }, 1000); // por si la página no hizo caso
+    }
+
     private class Sonido implements org.mozilla.geckoview.MediaSession.Delegate {
         @Override public void onActivated(GeckoSession s, org.mozilla.geckoview.MediaSession m) { pagina = m; }
         @Override public void onDeactivated(GeckoSession s, org.mozilla.geckoview.MediaSession m) { sonando = false; cambio(); }
         @Override public void onPlay(GeckoSession s, org.mozilla.geckoview.MediaSession m) {
-            pagina = m; seg = ahora(); segCuando = SystemClock.elapsedRealtime(); sonando = true; pausadoPorOtro = false; if (!pedirFoco()) m.pause(); cambio();
+            pagina = m; seg = ahora(); segCuando = SystemClock.elapsedRealtime(); sonando = true; cerrado = false; pausadoPorOtro = false; if (!pedirFoco()) m.pause(); cambio();
         }
         @Override public void onPause(GeckoSession s, org.mozilla.geckoview.MediaSession m) { seg = ahora(); segCuando = SystemClock.elapsedRealtime(); sonando = false; cambio(); }
         @Override public void onStop(GeckoSession s, org.mozilla.geckoview.MediaSession m) { sonando = false; cambio(); }
@@ -142,6 +153,7 @@ public class Motor extends Application implements Descargas.Avisar {
         }
     }
 
+    boolean hayMusica() { return !titulo.isEmpty() && !cerrado; }
     private double ahora() { return sonando ? seg + (SystemClock.elapsedRealtime() - segCuando) / 1000.0 : seg; }
 
     private boolean pedirFoco() {
@@ -165,7 +177,7 @@ public class Motor extends Application implements Descargas.Avisar {
         posicion();
         MediaMetadata.Builder m = new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, titulo).putString(MediaMetadata.METADATA_KEY_ARTIST, artista);
         if (dura > 0 && !Double.isInfinite(dura)) m.putLong(MediaMetadata.METADATA_KEY_DURATION, (long) (dura * 1000)); if (caratula != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, caratula);
-        controles.setMetadata(m.build()); if (!titulo.isEmpty()) controles.setActive(true);
+        controles.setMetadata(m.build()); controles.setActive(!titulo.isEmpty() && !cerrado);
         if (sonando || descargando) despierto.acquire(6 * 3600000L); else if (despierto.isHeld()) despierto.release();
         Fondo.poner(this);
     }

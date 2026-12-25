@@ -36,7 +36,7 @@ public class Pantalla extends Activity {
 
     @Override public void onBackPressed() { motor.atras(); } // Android 12 y anteriores
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); colores(); }
-    @Override protected void onDestroy() { if (motor.pantalla == this) motor.pantalla = null; vista.releaseSession(); super.onDestroy(); } // la música sigue sin la pantalla
+    @Override protected void onDestroy() { if (motor.pantalla == this) motor.pantalla = null; vista.releaseSession(); if (isFinishing()) motor.detener(); super.onDestroy(); } // si solo Android la recicla, la música sigue
 
     void colores() {
         int f = motor.oscuro ? Color.BLACK : Color.WHITE; marco.setBackgroundColor(f); View d = getWindow().getDecorView();

@@ -331,16 +331,21 @@
   function tocarLocal(ids, i) {
     lista = ids; pos = i; if (!reg.canciones[ids[i]]) return saltar(1); const c = deLocal(ids[i]);
     document.getElementById('movie_player')?.pauseVideo?.(); modo = 'local'; audio.volume = volumenActual / 100;
-    audio.src = MUSICA + encodeURIComponent(c.archivo); audio.play().catch(x => { if (x.name !== 'AbortError') console.warn('local', x); });
+    audio.src = MUSICA + c.archivo.split('/').map(encodeURIComponent).join('/'); audio.play().catch(x => { if (x.name !== 'AbortError') console.warn('local', x); });
     navigator.mediaSession.metadata = new MediaMetadata({ title: c.titulo, artist: c.artista, artwork: c.foto ? [{ src: c.foto }] : [] });
-    for (const [a, f] of [['play', mando.alternar], ['pause', mando.alternar], ['nexttrack', mando.siguiente], ['previoustrack', mando.anterior]]) navigator.mediaSession.setActionHandler(a, f);
+    for (const [a, f] of [['play', mando.tocar], ['pause', mando.pausar], ['nexttrack', mando.siguiente], ['previoustrack', mando.anterior], ['seekto', x => mando.irA(x.seekTime)]]) navigator.mediaSession.setActionHandler(a, f);
     estadoLocal();
   }
   const saltar = n => { if (pos + n >= 0 && pos + n < lista.length) tocarLocal(lista, pos + n); else audio.pause(); };
   audio.onplaying = () => { seguidas = 0; }; audio.onended = () => saltar(1);
   audio.onerror = () => { if (++seguidas < 4) saltar(1); else mensaje('No pude abrir los archivos descargados.'); pedirApp('registro'); };
   for (const e of ['timeupdate', 'play', 'pause', 'loadedmetadata']) audio.addEventListener(e, estadoLocal);
+  // El sistema necesita saber la duración y el segundo exacto para su propia barra de avance.
+  const posicionSistema = () => { if (modo === 'local' && isFinite(audio.duration)) try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch { } };
+  for (const e of ['loadedmetadata', 'play', 'pause', 'seeked']) audio.addEventListener(e, posicionSistema);
   const mando = {
+    // Tocar y pausar nunca alternan: Android manda "detener" aunque ya esté en pausa.
+    tocar: () => { if (modo === 'local') audio.play().catch(() => {}); else yt.tocar?.(); }, pausar: () => { audio.pause(); yt.pausar?.(); },
     alternar: () => modo === 'local' ? (audio.paused ? audio.play() : audio.pause()) : yt.alternar?.(), siguiente: () => modo === 'local' ? saltar(1) : yt.siguiente?.(),
     anterior: () => modo === 'local' ? (audio.currentTime > 4 ? audio.currentTime = 0 : saltar(-1)) : yt.anterior?.(), irA: s => modo === 'local' ? audio.currentTime = s : yt.irA?.(s),
     volumen: v => { volumenActual = v; audio.volume = v / 100; yt.volumen?.(v); },
@@ -423,7 +428,7 @@
         if (!listoReg) { listoReg = true; setTimeout(buscarCambios, 3000); setInterval(buscarCambios, 30 * 60000); }
       } else if (m.tipo === 'avance') {
         bajando.classList.toggle('si', m.activo); app.classList.toggle('con-bajada', m.activo); if (m.activo) { bTexto.textContent = `Descargando ${m.numero} de ${m.total}: ${m.titulo}`; bBarra.value = m.por; }
-      } else if (m.tipo === 'mensaje') mensaje(m.texto); else if (m.tipo === 'atras') atras();
+      } else if (m.tipo === 'mensaje') mensaje(m.texto); else if (m.tipo === 'atras') atras(); else if (m.tipo === 'pausar') mando.pausar();
     });
     window.addEventListener('offline', () => { if (ultima) { const v = ultima; v(); } mensaje('Te quedaste sin internet. Local sigue disponible.'); });
     window.addEventListener('online', () => {

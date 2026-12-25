@@ -13,7 +13,7 @@ estado, las decisiones y lo que falta. El código, los comentarios y los textos 
 | `pc/Descargas.cs` | Carpeta, registro, fila de descargas y sincronización en Windows |
 | `movil/app/src/main/java/app/simplymusic/Motor.java` | Página, extensión, foco de audio y controles del sistema en Android |
 | `…/Fondo.java`, `…/Pantalla.java` | Servicio con notificación, y la pantalla con sus permisos |
-| `…/Descargas.java` | Lo mismo que `Descargas.cs`. **Si cambias uno, cambia el otro** |
+| `…/Descargas.java` | Lo mismo que `Descargas.cs`. **Si cambias uno, cambia el otro**, salvo las carpetas por playlist, que solo existen en Windows |
 | `…/ServidorLocal.java` | Sirve la música y la página sin internet en 127.0.0.1, con una clave que cambia en cada arranque |
 | `movil/app/src/main/assets/ext/` | Extensión de GeckoView: `fondo.js` (bloqueos), `puente.js` e `inicio.js` (mensajes y modo celular) |
 | `pc/icono.py` | Genera el icono |
@@ -24,7 +24,7 @@ estado, las decisiones y lo que falta. El código, los comentarios y los textos 
 
 La interfaz manda `{accion, …}`: `registro`, `bajar`, `sincronizar`, `soltar`, `eliminar`, `cancelar`, `tema`, `sinRed`,
 `reintentar`, `abrirCarpeta`, `cambiarCarpeta` (PC) y `salir` (Android).
-El programa contesta `{tipo, …}`: `registro`, `avance`, `mensaje` y `atras` (Android).
+El programa contesta `{tipo, …}`: `registro`, `avance`, `mensaje`, y en Android `atras` y `pausar`.
 
 ## Reglas que no se rompen
 
@@ -33,7 +33,8 @@ El programa contesta `{tipo, …}`: `registro`, `avance`, `mensaje` y `atras` (A
 3. **El descargador nunca recibe la sesión**, solo identificadores de canciones. Va despacio a propósito.
 4. **Nunca subas** `pc/app/datos/` (sesión de Google) ni `movil/firma/` (llave del APK).
 5. La carátula grande solo se abre si se toca la barra. Nada de efectos que gasten recursos.
-6. No copies código de otras apps sin conservar su licencia y su crédito.
+6. **"Pausar" nunca debe alternar.** El sistema puede mandarlo cuando ya está en pausa.
+7. No copies código de otras apps sin conservar su licencia y su crédito.
 
 ## Probar en Windows
 

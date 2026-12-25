@@ -11,7 +11,7 @@ own, with offline downloads. Documentation is in Spanish.*
 
 - Reproduce tus playlists, "Me gusta", Explorar y la búsqueda con tu propia cuenta.
 - **Solo observa:** bloquea las peticiones que cambiarían tu cuenta (me gusta, editar playlists, suscripciones, subidas).
-- Descarga canciones y playlists a una carpeta normal, y no vuelve a bajar lo que ya está.
+- Descarga canciones y playlists a una carpeta normal, y no vuelve a bajar lo que ya está. En Windows, cada playlist tiene su propia carpeta.
 - Avisa cuando una playlist cambió y pregunta antes de bajar lo nuevo o quitar lo que ya no está.
 - Sin internet, el menú **Local** sigue funcionando.
 - En Android la música sigue con la pantalla apagada y se controla desde la notificación.

@@ -92,6 +92,8 @@
     new CustomEvent('yt-navigate', { bubbles: true, composed: true, detail: { endpoint } }));
   window.nuestro = {
     alternar() { const p = rep(); if (p) p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo(); },
+    tocar() { rep()?.playVideo?.(); },
+    pausar() { rep()?.pauseVideo?.(); },
     siguiente() { $('ytmusic-player-bar .next-button')?.click(); },
     anterior() { $('ytmusic-player-bar .previous-button')?.click(); },
     irA(seg) { rep()?.seekTo(seg, true); },

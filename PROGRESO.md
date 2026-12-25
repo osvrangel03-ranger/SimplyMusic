@@ -36,6 +36,8 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 
 - **Descargas (25-dic):** carpeta visible `Música\SimplyMusic` (se puede cambiar), M4A con carátula. El registro
   está en `.simplymusic` dentro de esa carpeta, pero mandan los archivos. yt-dlp nunca recibe la cuenta.
+- **Carpetas en Windows:** una por playlist o álbum; lo suelto queda en la raíz. Una canción en dos playlists aparece en ambas con un enlace
+  de NTFS (sin espacio extra; al copiar la carpeta va completa). Si la playlist cambia de nombre, la carpeta también. Android sigue con una sola carpeta.
 - Al iniciar y cada 30 min compara las playlists sincronizadas y pregunta. Lo quitado va a la Papelera solo si no está
   en otra playlist ni se bajó suelto. Una lista vacía o leída a medias nunca borra.
 - Sin internet todos los menús avisan y **Local** sigue funcionando.
@@ -54,6 +56,7 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - [ ] Usarlo unos días con música real antes de agregar funciones
 - [x] Android probado por el autor en su S23: abre, suena con la pantalla apagada y descarga playlists
 - [ ] Android sin confirmar: controles en la pantalla de bloqueo, modo avión y llamadas durante la música
+- [ ] Android 1.2: confirmar en el S23 que la música se detiene al quitar la notificación y al cerrar la app
 - [ ] Ideas para después: colores favoritos (`--acento`)
 - [x] Descargador para usar sin internet
 
@@ -68,6 +71,8 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - **`movil/firma/` no se comparte ni se pierde:** sin esa llave no se puede actualizar la app ya instalada.
 - Solo celulares de 64 bits con Android 8 o más nuevo.
 - Probado sin celular: interfaz y extensión en Firefox 162 a 360 px, y el código de descargas y servidor en la PC con piezas simuladas.
+- **Falla corregida en 1.2:** al quitar la notificación, la música descargada volvía a sonar. Android manda "detener" y nuestro control de pausa
+  alternaba. Ahora tocar y pausar son órdenes separadas, y `Motor.detener()` se usa al quitar la notificación o cerrar la app. Las descargas siguen.
 - Para ver errores sin cable: depuración inalámbrica (`adb pair`).
 
 ## Pruebas (2026-12-25, silenciadas y sin cuenta)
