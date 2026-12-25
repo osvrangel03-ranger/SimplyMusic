@@ -43,7 +43,7 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - Sin internet todos los menús avisan y **Local** sigue funcionando.
 
 - **Logo (25-dic):** corchea negra hundida en un cuadrado blanco, acabado 3 de `logo/corchea.png`. Se descartó
-  la nota en forma de M (`logo/opciones.png`). La portada usa la misma silueta, lisa. Lo genera `pc/icono.py`.
+  la nota en forma de M (`logo/opciones.png`). La portada usa la misma nota, suavizada y hundida (trazo de `logo/portada.py`). Lo genera `pc/icono.py`.
 - Minimizar baja a la barra de tareas y la música sigue. Se quitó el icono junto al reloj: parecía que la app se cerraba.
 
 ## Pendiente
@@ -56,7 +56,7 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - [ ] Usarlo unos días con música real antes de agregar funciones
 - [x] Android probado por el autor en su S23: abre, suena con la pantalla apagada y descarga playlists
 - [ ] Android sin confirmar: controles en la pantalla de bloqueo, modo avión y llamadas durante la música
-- [ ] Android 1.2: confirmar en el S23 que la música se detiene al quitar la notificación y al cerrar la app
+- [ ] Android 1.3: confirmar en el S23 que la música se detiene al quitar la notificación y al cerrar la app
 - [ ] Ideas para después: colores favoritos (`--acento`)
 - [x] Descargador para usar sin internet
 
