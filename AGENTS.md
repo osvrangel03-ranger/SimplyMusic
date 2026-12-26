@@ -1,7 +1,7 @@
 # Guía para continuar SimplyMusic
 
 Para cualquier persona o agente de IA que retome el proyecto. Lee esto y después [PROGRESO.md](PROGRESO.md), que tiene el
-estado, las decisiones y lo que falta. El código, los comentarios y los textos de la app están en español.
+estado, las decisiones y lo que falta. Las ideas para las próximas versiones están en [SIGUIENTES.md](SIGUIENTES.md); la 1.5 es la estable. El código, los comentarios y los textos de la app están en español.
 
 ## Mapa
 

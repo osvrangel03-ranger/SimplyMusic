@@ -1,5 +1,7 @@
 # Sesión de Google y programa compilado: nunca se suben
 pc/app/
+# Copia de la versión estable, solo en la PC del autor
+estable/
 datos/
 # Llave con la que se firma el APK: nunca se sube
 movil/firma/

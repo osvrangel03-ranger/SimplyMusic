@@ -1,7 +1,8 @@
 # SimplyMusic: estado y decisiones
 
 - **Estado:** en uso en Windows y en Android (Samsung S23) desde el 2026-12-25. Código abierto bajo GPL-3.0
-- **Para retomarlo:** empieza por [AGENTS.md](AGENTS.md)
+- **Versión estable:** 1.5 (etiqueta `v1.5-estable`). Las siguientes serán experimentales
+- **Para retomarlo:** empieza por [AGENTS.md](AGENTS.md). Ideas y cómo hacerlas: [SIGUIENTES.md](SIGUIENTES.md)
 - **Inicio:** 2026-12-25
 
 ## Qué es
@@ -78,7 +79,7 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - [x] Android probado por el autor en su S23: abre, suena con la pantalla apagada y descarga playlists
 - [ ] Android sin confirmar: controles en la pantalla de bloqueo, modo avión y llamadas durante la música
 - [ ] Android 1.3: confirmar en el S23 que la música se detiene al quitar la notificación y al cerrar la app
-- [ ] Ideas para después: colores favoritos (`--acento`)
+- [ ] Ideas para después, sin empezar: colores, letra sincronizada, widget, temas glassy y Chromecast. Ver [SIGUIENTES.md](SIGUIENTES.md)
 - [x] Descargador para usar sin internet
 
 ## Android (`movil/`)
