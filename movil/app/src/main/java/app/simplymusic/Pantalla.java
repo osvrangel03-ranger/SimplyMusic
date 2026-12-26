@@ -11,6 +11,8 @@ import android.os.*;
 import android.provider.DocumentsContract;
 import android.view.*;
 import android.widget.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 import org.mozilla.geckoview.GeckoView;
 
@@ -57,6 +59,26 @@ public class Pantalla extends Activity {
         Uri u = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Music/SimplyMusic");
         try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, DocumentsContract.Document.MIME_TYPE_DIR).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
         catch (RuntimeException e) { Toast.makeText(this, "Ábrela desde Mis archivos: Música, SimplyMusic", Toast.LENGTH_LONG).show(); }
+    }
+    /** Al cambiar de modo se muestra la sesión nueva del navegador. */
+    void ponerSesion() { vista.releaseSession(); vista.coverUntilFirstPaint(motor.oscuro ? Color.BLACK : Color.WHITE); vista.setSession(motor.sesion); }
+    void compartir(String url, String titulo) { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url).putExtra(Intent.EXTRA_SUBJECT, titulo), null)); }
+
+    private String porExportar;
+    void exportar(String nombre, String texto) { porExportar = texto; elegir(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").putExtra(Intent.EXTRA_TITLE, nombre), 3); }
+    void importar() { elegir(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*"), 4); } // no todos los celulares reconocen .json
+    private void elegir(Intent i, int cual) { try { startActivityForResult(i.addCategory(Intent.CATEGORY_OPENABLE), cual); } catch (ActivityNotFoundException e) { motor.mensaje("Este celular no tiene una app de archivos."); } }
+    @Override protected void onActivityResult(int cual, int r, Intent d) {
+        super.onActivityResult(cual, r, d); if (r != RESULT_OK || d == null || d.getData() == null) return; Uri u = d.getData(); String sale = porExportar;
+        new Thread(() -> {
+            try {
+                if (cual == 3 && sale != null) { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { o.write(sale.getBytes(StandardCharsets.UTF_8)); } motor.mensaje("Copia guardada."); }
+                else if (cual == 4) try (InputStream e = getContentResolver().openInputStream(u)) {
+                    ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] t = new byte[65536]; int n; while ((n = e.read(t)) > 0 && b.size() < 20000000) b.write(t, 0, n);
+                    motor.enviar(new org.json.JSONObject().put("tipo", "importado").put("texto", new String(b.toByteArray(), StandardCharsets.UTF_8)));
+                }
+            } catch (Exception e) { motor.mensaje(cual == 3 ? "No pude guardar la copia." : "No pude leer ese archivo."); }
+        }).start();
     }
     void fallo(String t) { new AlertDialog.Builder(this).setTitle("SimplyMusic").setMessage(t).setPositiveButton("Entendido", null).show(); }
 }

@@ -9,8 +9,12 @@ own, with offline downloads. Documentation is in Spanish.*
 
 ## Qué hace
 
-- Reproduce tus playlists, "Me gusta", Explorar y la búsqueda con tu propia cuenta.
-- **Solo observa:** bloquea las peticiones que cambiarían tu cuenta (me gusta, editar playlists, suscripciones, subidas).
+- Tiene dos modos, que se eligen al abrirla por primera vez y se cambian en el menú:
+  - **Modo YT:** con tu cuenta de Google. Muestra tus playlists, Me gusta y biblioteca de YouTube Music, y te deja modificarlos.
+  - **Modo Simply:** sin cuenta. Tus playlists, Me gusta y biblioteca se guardan solo en tu dispositivo, y se pueden exportar e importar.
+- Deja presionada una canción o playlist (o usa clic derecho en la PC) para ver sus opciones: mix, fila, guardar, compartir y más.
+- Explora por género y muestra la letra cuando YouTube Music la tiene.
+- **Solo cambia tu cuenta cuando tú lo pides.** En Modo Simply, esas peticiones están bloqueadas. Suscripciones y subidas lo están siempre.
 - Descarga canciones y playlists a una carpeta normal, y no vuelve a bajar lo que ya está. En Windows, cada playlist tiene su propia carpeta.
 - Avisa cuando una playlist cambió y pregunta antes de bajar lo nuevo o quitar lo que ya no está.
 - Sin internet, el menú **Local** sigue funcionando.

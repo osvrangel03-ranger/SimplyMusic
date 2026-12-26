@@ -8,7 +8,9 @@ import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.*;
 import android.util.Log;
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
 import java.util.List;
 import org.json.*;
 import org.mozilla.geckoview.*;
@@ -18,7 +20,7 @@ public class Motor extends Application implements Descargas.Avisar {
     static final String INICIO = "https://music.youtube.com/", CANAL = "musica", CERRAR = "app.simplymusic.CERRAR";
     static Motor yo;
     final Handler hilo = new Handler(Looper.getMainLooper());
-    GeckoSession sesion; Pantalla pantalla; Descargas descargas; private ServidorLocal servidor; private GeckoRuntime runtime; private WebExtension.Port puerto;
+    GeckoSession sesion; Pantalla pantalla; Descargas descargas; private ServidorLocal servidor; private GeckoRuntime runtime; private WebExtension extension; private WebExtension.Port puerto;
     boolean puedeVolver, enNuestra, sonando, descargando, oscuro, cerrado; String textoDescarga = "", titulo = "", artista = ""; Bitmap caratula;
     android.media.session.MediaSession controles; private org.mozilla.geckoview.MediaSession pagina;
     private double dura, seg; private long segCuando; private boolean pausadoPorOtro; private int vueltaFoto;
@@ -53,14 +55,49 @@ public class Motor extends Application implements Descargas.Avisar {
         descargas = new Descargas(this, this);
         try { servidor = new ServidorLocal(this, descargas); descargas.base = servidor.base(); } catch (IOException e) { Log.e("SimplyMusic", "servidor", e); }
         runtime = GeckoRuntime.create(this, new GeckoRuntimeSettings.Builder().aboutConfigEnabled(false).preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM).build());
+        sesion = nuevaSesion();
+        runtime.getWebExtensionController().ensureBuiltIn("resource://android/assets/ext/", "simplymusic@app").accept(ext -> { extension = ext; conectar(sesion); sesion.loadUri(inicio(false)); },
+            e -> { Log.e("SimplyMusic", "extensión", e); if (pantalla != null) pantalla.fallo("No pude preparar la app: " + (e == null ? "" : e.getMessage())); });
+    }
+
+    // --- Modos: "yt", "simply" o vacío si todavía no se elige. Cada uno tiene su propio espacio en el navegador:
+    // el de Simply nunca ve la sesión de Google, y la de YT se queda guardada en el suyo.
+    private String modo() { return getSharedPreferences("ajustes", 0).getString("modo", ""); }
+    private String inicio(boolean entrar) { return INICIO + "#smmodo=" + modo() + "&smtema=" + tema() + (entrar ? "&smentrar=1" : ""); }
+    private void cambiarModo(String nuevo, boolean cerrar) {
+        if (!nuevo.equals("yt") && !nuevo.equals("simply")) return;
+        Runnable sigue = () -> {
+            getSharedPreferences("ajustes", 0).edit().putString("modo", nuevo).commit();
+            GeckoSession antes = sesion; antes.setMediaSessionDelegate(null); if (pagina != null) pagina.pause(); if (foco != null) audio.abandonAudioFocusRequest(foco);
+            pagina = null; puerto = null; sonando = false; puedeVolver = false; pausadoPorOtro = false; titulo = ""; artista = ""; caratula = null; vueltaFoto++; dura = 0; seg = 0;
+            sesion = nuevaSesion(); conectar(sesion); if (pantalla != null) pantalla.ponerSesion(); antes.close(); sesion.loadUri(inicio(nuevo.equals("yt"))); cambio();
+        };
+        if (cerrar) borrarSesion(sigue); else sigue.run();
+    }
+    private void borrarSesion(Runnable sigue) { runtime.getStorageController().clearData(StorageController.ClearFlags.COOKIES | StorageController.ClearFlags.AUTH_SESSIONS).accept(v -> sigue.run(), e -> mensaje("No pude cerrar la sesión. Inténtalo otra vez.")); }
+
+    private void conectar(GeckoSession s) {
+        s.getWebExtensionController().setMessageDelegate(extension, new WebExtension.MessageDelegate() {
+            @Override public void onConnect(WebExtension.Port p) {
+                if (s != sesion || !nuestra(p.sender.url)) { p.disconnect(); return; }
+                puerto = p; p.setDelegate(new WebExtension.PortDelegate() {
+                    @Override public void onPortMessage(Object m, WebExtension.Port q) { if (q == puerto && m instanceof JSONObject) try { accion((JSONObject) m); } catch (JSONException e) { Log.w("SimplyMusic", "mensaje", e); } }
+                    @Override public void onDisconnect(WebExtension.Port q) { if (puerto == q) puerto = null; }
+                });
+                try { p.postMessage(new JSONObject().put("tipo", "modo").put("modo", modo())); } catch (JSONException e) { /* no pasa con texto */ } // la extensión decide con esto qué deja pasar
+            }
+        }, "simplymusic");
+    }
+
+    private GeckoSession nuevaSesion() {
         // Se presenta como Firefox de escritorio: así la página es la misma que ya funciona en la PC.
-        sesion = new GeckoSession(new GeckoSessionSettings.Builder().userAgentMode(GeckoSessionSettings.USER_AGENT_MODE_DESKTOP).viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE).build());
+        GeckoSession sesion = new GeckoSession(new GeckoSessionSettings.Builder().contextId(modo().equals("simply") ? "simply" : null).userAgentMode(GeckoSessionSettings.USER_AGENT_MODE_DESKTOP).viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE).build());
         sesion.setNavigationDelegate(new GeckoSession.NavigationDelegate() {
             @Override public void onCanGoBack(GeckoSession s, boolean si) { puedeVolver = si; }
             @Override public void onLocationChange(GeckoSession s, String url, List<GeckoSession.PermissionDelegate.ContentPermission> p, Boolean gesto) { enNuestra = nuestra(url); }
             @Override public GeckoResult<GeckoSession> onNewSession(GeckoSession s, String url) { afuera(url); return null; }
             @Override public GeckoResult<String> onLoadError(GeckoSession s, String url, WebRequestError e) {
-                Log.w("SimplyMusic", "no cargó " + e.category + "/" + e.code); if (url != null && url.startsWith(INICIO)) hilo.post(() -> irLocal()); return null;
+                Log.w("SimplyMusic", "no cargó " + e.category + "/" + e.code); if (s == Motor.this.sesion && url != null && url.startsWith(INICIO)) hilo.post(() -> irLocal()); return null;
             }
         });
         sesion.setPermissionDelegate(new GeckoSession.PermissionDelegate() {
@@ -74,34 +111,29 @@ public class Motor extends Application implements Descargas.Avisar {
             @Override public GeckoResult<PromptResponse> onBeforeUnloadPrompt(GeckoSession s, BeforeUnloadPrompt p) { return GeckoResult.fromValue(p.confirm(AllowOrDeny.ALLOW)); }
         });
         sesion.setContentDelegate(new GeckoSession.ContentDelegate() {
-            @Override public void onCrash(GeckoSession s) { revivir(); } @Override public void onKill(GeckoSession s) { revivir(); }
+            @Override public void onCrash(GeckoSession s) { if (s == Motor.this.sesion) revivir(); } @Override public void onKill(GeckoSession s) { if (s == Motor.this.sesion) revivir(); }
         });
         sesion.setMediaSessionDelegate(new Sonido());
         sesion.open(runtime); sesion.setPriorityHint(GeckoSession.PRIORITY_HIGH);
-        runtime.getWebExtensionController().ensureBuiltIn("resource://android/assets/ext/", "simplymusic@app").accept(ext -> {
-            sesion.getWebExtensionController().setMessageDelegate(ext, new WebExtension.MessageDelegate() {
-                @Override public void onConnect(WebExtension.Port p) {
-                    if (!nuestra(p.sender.url)) { p.disconnect(); return; }
-                    puerto = p; p.setDelegate(new WebExtension.PortDelegate() {
-                        @Override public void onPortMessage(Object m, WebExtension.Port q) { if (m instanceof JSONObject) try { accion((JSONObject) m); } catch (JSONException e) { Log.w("SimplyMusic", "mensaje", e); } }
-                        @Override public void onDisconnect(WebExtension.Port q) { if (puerto == q) puerto = null; }
-                    });
-                }
-            }, "simplymusic");
-            sesion.loadUri(INICIO);
-        }, e -> { Log.e("SimplyMusic", "extensión", e); if (pantalla != null) pantalla.fallo("No pude preparar la app: " + (e == null ? "" : e.getMessage())); });
+        return sesion;
     }
 
-    private void revivir() { sonando = false; puerto = null; pagina = null; sesion.open(runtime); sesion.setPriorityHint(GeckoSession.PRIORITY_HIGH); sesion.loadUri(INICIO); cambio(); }
+    private void revivir() { sonando = false; puerto = null; pagina = null; sesion.open(runtime); sesion.setPriorityHint(GeckoSession.PRIORITY_HIGH); sesion.loadUri(inicio(false)); cambio(); }
     private boolean nuestra(String url) { return url != null && (url.startsWith(INICIO) || (servidor != null && url.startsWith(servidor.base()))); }
     private String tema() { return getSharedPreferences("ajustes", 0).getString("tema", "sistema"); }
-    private void irLocal() { if (servidor != null) sesion.loadUri(servidor.base() + "local.html?tema=" + tema()); }
+    private void irLocal() { if (servidor != null) sesion.loadUri(servidor.base() + "local.html?tema=" + tema() + "&modo=" + modo()); }
     private void afuera(String url) { if (url != null && url.startsWith("https://")) try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (ActivityNotFoundException e) { /* sin navegador */ } }
 
     private void accion(JSONObject d) throws JSONException {
         if (d.has("oscuro")) { oscuro = d.getBoolean("oscuro"); if (pantalla != null) pantalla.colores(); }
         switch (d.optString("accion")) {
-            case "registro": descargas.revisar(); break;
+            case "registro": descargas.revisar(); biblioteca(); break;
+            case "guardarBiblioteca": guardarBiblioteca(d.getString("texto")); break;
+            case "exportar": if (pantalla != null) pantalla.exportar(d.getString("nombre"), d.getString("texto")); break;
+            case "importar": if (pantalla != null) pantalla.importar(); break;
+            case "cerrarSesion": borrarSesion(() -> sesion.loadUri(inicio(false))); break;
+            case "modo": { String nuevo = d.getString("modo"); boolean cerrar = d.optBoolean("cerrar"); hilo.post(() -> cambiarModo(nuevo, cerrar)); break; }
+            case "compartir": if (pantalla != null) pantalla.compartir(d.getString("url"), d.optString("titulo")); break;
             case "bajar": if (pantalla != null) pantalla.permisoMusica(); descargas.bajar(d.getJSONArray("canciones")); break;
             case "sincronizar": if (pantalla != null) pantalla.permisoMusica(); descargas.sincronizar(d.getJSONArray("playlists")); break;
             case "soltar": descargas.soltar(d.getString("id")); break;
@@ -109,10 +141,26 @@ public class Motor extends Application implements Descargas.Avisar {
             case "cancelar": descargas.cancelar(); break;
             case "tema": getSharedPreferences("ajustes", 0).edit().putString("tema", d.getString("tema")).apply(); break;
             case "sinRed": irLocal(); break;
-            case "reintentar": sesion.loadUri(INICIO); break;
+            case "reintentar": sesion.loadUri(inicio(false)); break;
             case "salir": if (pantalla != null) pantalla.moveTaskToBack(true); break;
             case "abrirCarpeta": if (pantalla != null) pantalla.abrirCarpeta(); break;
         }
+    }
+
+    // --- Playlists y Me gusta de la app. Aquí solo se guarda el texto; la interfaz lo entiende.
+    void mensaje(String t) { try { enviar(new JSONObject().put("tipo", "mensaje").put("texto", t)); } catch (JSONException e) { /* no pasa con texto */ } }
+    private File archivoBiblioteca() { return new File(getFilesDir(), "biblioteca.json"); }
+    private void biblioteca() throws JSONException {
+        File f = archivoBiblioteca(); Object t = JSONObject.NULL;
+        if (f.exists()) try { t = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); } catch (IOException e) { t = "no se pudo leer"; } // la interfaz avisa y no la sobrescribe
+        enviar(new JSONObject().put("tipo", "biblioteca").put("texto", t));
+    }
+    private void guardarBiblioteca(String texto) {
+        File f = archivoBiblioteca(), t = new File(f + ".nuevo");
+        try {
+            Files.write(t.toPath(), texto.getBytes(StandardCharsets.UTF_8)); if (f.exists()) Files.copy(f.toPath(), new File(f + ".anterior").toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Files.move(t.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) { mensaje("No pude guardar tus playlists: " + e.getMessage()); }
     }
 
     // --- Avisos de las descargas (llegan de otros hilos)

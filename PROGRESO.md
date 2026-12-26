@@ -28,7 +28,7 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - C# y no Rust: ya había compilador, y el peso está en WebView2, no en la ventana.
 - Glassy Music abre la web oficial, como nosotros. Zuno usa por defecto su propio motor y deja el
   reproductor de YouTube como respaldo. No se copió código de ninguna.
-- **Solo lectura:** la app bloquea me gusta, edición de playlists, suscripciones y subidas.
+- **Solo lectura hasta la 1.4.** Desde la 1.5, el Modo YT puede cambiar la cuenta y el Modo Simply la bloquea por completo. Suscripciones y subidas siguen bloqueadas siempre.
 - **Diseño (25-dic):** estilo Android puro con estructura tipo Spotify. Las carátulas se quedan,
   pero la grande solo se abre al tocar la barra. Blanco o negro; colores favoritos después (`--acento`).
 - La interfaz es web para poder reutilizarla en Android. "Explorar" ya es propio; la página oficial
@@ -46,8 +46,29 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
   la nota en forma de M (`logo/opciones.png`). La portada usa la misma nota, suavizada y hundida (trazo de `logo/portada.py`). Lo genera `pc/icono.py`.
 - Minimizar baja a la barra de tareas y la música sigue. Se quitó el icono junto al reloj: parecía que la app se cerraba.
 
+## Versión 1.4 (2026-12-26)
+
+- **Menús:** Explorar, Me gusta, Biblioteca y Local. La app abre en Explorar. La hamburguesa tiene Perfil, Tema y Exportar o Importar.
+- **Cuenta opcional:** ya no se pide al abrir. Cerrar sesión borra las galletas del navegador integrado; no toca descargas ni playlists de la app.
+- **Biblioteca:** burbujas Todo, Playlists de YT, Playlists de la app y las que mande la web. Recuerda la última. Insignia de celular (app) o YT (cuenta).
+- **Playlists y Me gusta de la app:** en `biblioteca.json` (PC: `pc/app/datos`; Android: archivos internos), con respaldo `.anterior`. Se identifican con `APP-`.
+- Las opciones de cada canción salen al dejarla presionada, o con clic derecho en la PC. Se quitó el botón de descarga de la fila porque se tocaba por error.
+- Explorar tiene burbujas de género y de estado de ánimo. La letra se ve al abrir la carátula.
+- **Falla corregida:** en Windows, cambiar de página antes de que terminara de cargar se tomaba como falta de internet.
+
+## Versión 1.5 (2026-12-26): dos modos
+
+- El autor confirmó que la 1.4 funciona con su cuenta en la PC y pidió separar todo en **Modo YT** y **Modo Simply**, sin mezclar playlists de los dos.
+- **Modo YT** ya modifica la cuenta: Me gusta, guardar, crear, cambiar nombre, eliminar, agregar y quitar canciones, fijar y "No me interesa". Las playlists de otras personas llevan candado.
+- **Modo Simply** guarda lo mismo en `biblioteca.json` (además: `canciones`, `guardadas`, `fijados` y `ocultas`).
+- Al activar Simply se elige entre guardar la sesión de Google o cerrarla. Lo de cada modo se oculta, no se borra.
+- Las opciones de canción y playlist son las del menú de YouTube Music, sin "Ver créditos" ni "Denunciar". La lista lateral de la PC ya no lleva insignias.
+- **Probado:** los dos modos en la PC, con cuenta simulada para los cambios, y la interfaz celular en Firefox. **No probado:** cambios sobre una cuenta real y el cambio de modo en un celular.
+
 ## Pendiente
 
+- [ ] 1.5: probar cada cambio en la cuenta real con una playlist de prueba (crear, agregar, quitar, cambiar nombre, eliminar y Me gusta)
+- [ ] 1.5: confirmar en el S23 el cambio de modo, dejar presionada una canción, compartir, exportar e importar
 - [x] Iniciar sesión en PC
 - [x] Sus playlists aparecen en la interfaz nueva
 - [x] "Me gusta" está vacío de verdad (confirmado por el autor)

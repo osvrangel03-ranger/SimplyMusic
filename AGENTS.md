@@ -23,18 +23,26 @@ estado, las decisiones y lo que falta. El código, los comentarios y los textos 
 ## Mensajes entre la interfaz y el programa
 
 La interfaz manda `{accion, …}`: `registro`, `bajar`, `sincronizar`, `soltar`, `eliminar`, `cancelar`, `tema`, `sinRed`,
-`reintentar`, `abrirCarpeta`, `cambiarCarpeta` (PC) y `salir` (Android).
-El programa contesta `{tipo, …}`: `registro`, `avance`, `mensaje`, y en Android `atras` y `pausar`.
+`reintentar`, `abrirCarpeta`, `guardarBiblioteca`, `exportar`, `importar`, `cerrarSesion`, `modo`, `compartir`, `cambiarCarpeta` (PC) y `salir` (Android).
+El programa contesta `{tipo, …}`: `registro`, `biblioteca`, `importado`, `avance`, `mensaje`, y en Android `atras` y `pausar`.
 
 ## Reglas que no se rompen
 
-1. **La app no modifica la cuenta.** Las listas de bloqueo están en `SimplyMusic.cs` y en `fondo.js`, y deben ser iguales.
+1. **La cuenta solo cambia en Modo YT y porque la persona tocó esa opción.** Todo pasa por `cambiarCuenta` en `interfaz.js`, de uno en uno y revisando la respuesta.
+   Las listas de bloqueo y lo permitido en Modo YT están en `SimplyMusic.cs` y en `fondo.js`, y deben ser iguales. En Modo Simply se bloquea todo.
 2. **Una playlist vacía o leída a medias nunca borra descargas.** Siempre se pregunta antes de sincronizar.
 3. **El descargador nunca recibe la sesión**, solo identificadores de canciones. Va despacio a propósito.
 4. **Nunca subas** `pc/app/datos/` (sesión de Google) ni `movil/firma/` (llave del APK).
 5. La carátula grande solo se abre si se toca la barra. Nada de efectos que gasten recursos.
 6. **"Pausar" nunca debe alternar.** El sistema puede mandarlo cuando ya está en pausa.
-7. No copies código de otras apps sin conservar su licencia y su crédito.
+7. **Las playlists de la app son la única copia del usuario.** Si `biblioteca.json` no se puede leer, no se sobrescribe. Importar solo agrega.
+8. No copies código de otras apps sin conservar su licencia y su crédito.
+
+## Modos
+
+`window.__modo` vale `yt`, `simply` o vacío (falta elegir). Cada modo tiene su propio espacio en el navegador: en Windows un perfil de WebView2 y en Android un
+`contextId` de GeckoView. Por eso la sesión de Google puede quedarse guardada sin que el Modo Simply la vea. Cambiar de modo crea un navegador nuevo; las descargas siguen.
+Para probar un modo en Windows, crea `<salida>-perfil\ajustes.json` con `{"modo":"yt"}` antes de abrir la app.
 
 ## Probar en Windows
 
@@ -62,4 +70,5 @@ la firma es la misma: guarda un respaldo privado de esa carpeta. En cada versió
 | Fallan las descargas | Actualiza yt-dlp: en `pc/compilar.ps1` cambia versión y suma; en Android se actualiza solo cada semana |
 | Pantallas vacías o "No pude cargar esta pantalla" | YouTube cambió sus datos: `cancion`, `ficha` y `paginas` en `interfaz.js` |
 | Aparecen anuncios | `limpiar` en `pagina.js` y las listas de bloqueo |
+| Una playlist de la app no sigue en orden | `tocarPropia` en `interfaz.js`: usa la cola interna de la página (`CLEAR`, `ADD_ITEMS`, `SET_INDEX`) |
 | No responden Siguiente o la cola | Selectores `ytmusic-player-bar` y `ytmusic-player-queue-item` |
