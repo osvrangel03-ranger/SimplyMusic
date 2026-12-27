@@ -1,13 +1,14 @@
 // Nuestra interfaz. Vive encima de la página oficial, que sigue haciendo la conexión y la reproducción.
 (() => {
-  const LOCAL = ['app.simplymusic.test', '127.0.0.1'].includes(location.hostname), MOVIL = !!window.__movil, puente = window.__puente || window.chrome?.webview; // la página propia que se abre sin internet
+  const LOCAL = ['app.simplymusic.test', '127.0.0.1'].includes(location.hostname), MOVIL = !!window.__movil, TV = !!window.__tv, puente = window.__puente || window.chrome?.webview; // la página propia que se abre sin internet
   if ((location.hostname !== 'music.youtube.com' && !LOCAL) || window.top !== window) return;
   // Dos modos que no se mezclan: "yt" usa la cuenta de Google y puede cambiarla; "simply" guarda todo en el dispositivo. Vacío: falta elegir.
-  const MODO = window.__modo || '', SIMPLY = MODO === 'simply', ENTRAR = /smentrar=1/.test(location.hash);
+  const MODO = window.__modo || '', SIMPLY = MODO === 'simply', ENTRAR = /smentrar=1/.test(location.hash), PEDIDA = location.hash.match(/smtocar=([\w-]{11})/)?.[1] || new URLSearchParams(location.search).get('tocar'); // PEDIDA: la que se tocó en el widget
   if (/#sm/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
   const sinRed = () => LOCAL || !navigator.onLine;
   const pedirApp = (accion, mas) => puente?.postMessage(JSON.stringify({ accion, ...mas }));
   const SVG = {
+    cast: 'M21 3H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zM1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10z',
     bajada: 'M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z', listo: 'M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z', basura: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z', carpeta: 'M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z', nube: 'M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.5 5.5 0 0 1 17.5 11.5v.5H19a3 3 0 0 1 1.13 5.78l1.44 1.44A5 5 0 0 0 19.35 10.04zM3 5.27l2.75 2.74A6 6 0 0 0 6 20h11.73l2 2L21 20.73 4.27 4 3 5.27z',
     tocar: 'M8 5v14l11-7z', pausa: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z', sig: 'M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z', ant: 'M6 6h2v12H6zm3.5 6l8.5 6V6z',
     lista: 'M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
@@ -48,6 +49,11 @@
     .grande { bottom: 176px; padding: 64px 14px 14px; overscroll-behavior: contain; } .grande.abierta { display: block; overflow-y: auto; } .grande .cola { display: block; overflow: visible; margin-top: 28px; } .tapa img { width: min(84vw, 48vh); } .grande > button { position: fixed; top: 8px; left: 8px; width: 48px; height: 48px; }
     .avisos { left: 12px; right: 12px; bottom: 138px; width: auto; } .bajando { position: fixed; left: 10px; right: 10px; bottom: 134px; margin: 0; background: var(--panel); border: 1px solid var(--tono); } .bajando button { padding: 6px 0; } .con-bajada .avisos { bottom: 238px; }
     @media (orientation: landscape) { .rejilla { grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); } .ampliada .barra { height: 132px; padding-bottom: 6px; } .ampliada .barra > div { gap: 0; } .grande { bottom: 132px; } }`;
+  // Televisión: letra más grande, sin nada que pida un ratón, y un marco claro en lo que está elegido con el control.
+  const CSS_TV = `
+    .app { font-size: 16px; } .suave { font-size: 14px; } .lado { padding: 20px 14px 12px 22px; } .centro { padding: 28px 36px; } .barra { padding: 0 32px 0 20px; } .barra .derecha input, .barra .derecha > svg { display: none; }
+    button:focus, input:focus { outline: 3px solid var(--texto); outline-offset: 2px; } .nav:focus, .fila:focus, .mia:focus, .opcion:focus { outline-offset: -3px; } .ficha:focus { outline-offset: -2px; background: var(--panel); } .fila:focus, .opcion:focus { background: var(--tono); }
+    .nav:hover:not(.activo), .fila:hover:not(:focus):not(.suena), .ficha:hover:not(:focus), .mia:hover:not(:focus) { background: none; } .renglon, .fila { content-visibility: visible; } .carril { scrollbar-width: none; }`;
   const CSS = `
     :host { all: initial; }
     .app { --fondo:#fff; --panel:#f3f3f3; --tono:#e4e4e4; --texto:#111; --suave:#5c5c5c; --acento:#111; --sobre:#fff;
@@ -123,7 +129,15 @@
     .bajando progress { width: 100%; height: 4px; appearance: none; border: 0; display: block; margin: 8px 0; } .bajando progress::-webkit-progress-bar { background: var(--fondo); border-radius: 2px; } .bajando progress::-webkit-progress-value { background: var(--acento); border-radius: 2px; }
     @media (max-width: 860px) { .grande.abierta { display: block; overflow-y: auto; } .grande .cola { overflow: visible; margin-top: 28px; } }
     input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--acento); } progress::-moz-progress-bar { background: var(--acento); border-radius: 2px; } .bajando progress { background: var(--fondo); }
-    ${MOVIL ? CSS_MOVIL : ''}`;
+    .muestras { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 8px; } .muestra { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--tono); color: #fff; } .muestra svg { visibility: hidden; filter: drop-shadow(0 0 2px #000); } .muestra[aria-checked=true] { outline: 3px solid var(--texto); outline-offset: 2px; } .muestra[aria-checked=true] svg { visibility: visible; }
+    .letra.sinc { white-space: normal; padding-bottom: 40vh; user-select: none; -moz-user-select: none; } .letra.sinc button { display: block; width: 100%; padding: 7px 0; font-size: 20px; line-height: 1.4; font-weight: 500; color: var(--suave); opacity: .75; } .letra.sinc button.va { color: var(--texto); opacity: 1; font-size: 23px; } .letra.sinc .suave { margin-top: 24px; }
+    .emite { display: inline-flex; align-items: center; gap: 6px; } .emite svg { width: 18px; height: 18px; } .volumen { display: flex; align-items: center; gap: 14px; padding: 6px 12px; } .hoja .volumen input { height: 4px; padding: 0; border-radius: 2px; background: linear-gradient(to right, var(--acento) var(--p, 0%), var(--tono) var(--p, 0%)); }
+    /* Glassy: un solo degradado fijo detrás de todo y paneles translúcidos. Sin desenfoque en vivo, para no gastar. */
+    .app.glassy:not(.oficial)::before { content: ''; position: fixed; inset: 0; background: var(--fondo); } .glassy .centro { background: transparent; } .glassy .lado { border-right: 1px solid var(--filo); } .glassy .barra { border-top: 1px solid var(--filo); }
+    .glassy .hoja, .glassy .aviso { background: var(--hoja); border: 1px solid var(--filo); } .glassy .modo, .glassy .burbuja:not(.si), .glassy .tonal { border: 1px solid var(--filo); }
+    .glassy .lleno, .glassy .nav.activo, .glassy .redondo.principal, .glassy .burbuja.si, .glassy .opcion.puesta { background: linear-gradient(135deg, var(--acento), var(--acento2)); }
+    ${MOVIL ? CSS_MOVIL : ''}${TV ? CSS_TV : ''}
+    ${MOVIL ? '.glassy .nav.activo { background: none; } .glassy .lado { border-right: 0; } .glassy .bajando { background: var(--hoja); }' : ''}`;
 
   const el = (t, clase, ...hijos) => { const e = document.createElement(t); if (clase) e.className = clase; e.append(...hijos.filter(h => h != null)); return e; };
   const icono = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', SVG[n]); s.append(p); return s; };
@@ -213,8 +227,8 @@
   let ultima = null; // la vista en línea que se ve, para recargarla cuando vuelva el internet
   const sinInternet = (clave, ver) => {
     abrirVista(clave); ultima = ver;
-    vacio('nube', 'Sin acceso a internet', 'Tu música descargada sigue disponible en Local.');
-    centro.lastChild.append(el('div', 'botones', boton('lleno', () => verLocal(), icono('bajada'), 'Ir a Local'), boton('tonal', () => LOCAL ? pedirApp('reintentar') : ver(), 'Reintentar')));
+    vacio('nube', 'Sin acceso a internet', TV ? 'Revisa la conexión de tu televisión.' : 'Tu música descargada sigue disponible en Local.');
+    centro.lastChild.append(el('div', 'botones', TV ? null : boton('lleno', () => verLocal(), icono('bajada'), 'Ir a Local'), boton('tonal', () => LOCAL ? pedirApp('reintentar') : ver(), 'Reintentar')));
   };
   const conBurbujas = (...h) => centro.replaceChildren(...[centro.querySelector('.burbujas')].filter(Boolean), ...h.filter(Boolean));
   const abrirVista = (clave, arriba) => { ultima = null; modoOficial(false); grande(false); marcar(clave); centro.replaceChildren(...[arriba, el('p', 'suave', 'Cargando…')].filter(Boolean)); centro.scrollTop = 0; return ++actual; };
@@ -261,8 +275,8 @@
       ...guardadasDe({ app: /^VL/, albumes: /^MPRE/, artistas: /^(UC|MPLA|MPSP)/ }[filtro]))];
     if (!hijos.length || !hijos[0].childNodes.length) return vacio('biblioteca', 'Aquí no hay nada todavía', 'Deja presionada una canción, un álbum o un artista y elige “Guardar en la biblioteca”.');
     conBurbujas(...hijos); if (filtro !== 'todo' && filtro !== 'app') return;
-    centro.append(el('p', 'suave', 'Todo esto vive solo en este dispositivo. Si borras la app se pierde: exporta una copia de vez en cuando.'),
-      el('div', 'botones', boton('lleno', () => crear(), icono('mas'), 'Crear playlist'), boton('tonal', exportar, icono('exportar'), 'Exportar'), boton('tonal', () => pedirApp('importar'), icono('bajada'), 'Importar')));
+    centro.append(el('p', 'suave', 'Todo esto vive solo en este dispositivo. Si borras la app se pierde' + (TV ? '.' : ': exporta una copia de vez en cuando.')),
+      el('div', 'botones', boton('lleno', () => crear(), icono('mas'), 'Crear playlist'), ...(TV ? [] : [boton('tonal', exportar, icono('exportar'), 'Exportar'), boton('tonal', () => pedirApp('importar'), icono('bajada'), 'Importar')])));
   }
 
   async function verBiblioteca(filtro) {
@@ -458,10 +472,10 @@
       opcion(gusta ? 'gusta' : 'corazon', gusta ? 'Quitar de Me gusta' : 'Me gusta', SIMPLY || red ? () => gustar(c) : null), opcion('mix', 'Comenzar mix', con(() => mixDe(c.id))),
       opcion('luego', 'Reproducir a continuación', fila ? intentar(() => encolar({ canciones: [c] }, true)) : null), opcion('fila', 'Agregar a la fila', fila ? intentar(() => encolar({ canciones: [c] }, false)) : null),
       SIMPLY || red ? opcionGuardar(c, true) : null,
-      !ya ? opcion('bajada', 'Descargar', con(() => pedirApp('bajar', { canciones: [datos(c)] }))) : usada ? opcion('listo', 'Ya está descargada', null, 'Es parte de una playlist descargada')
+      TV ? null : !ya ? opcion('bajada', 'Descargar', con(() => pedirApp('bajar', { canciones: [datos(c)] }))) : usada ? opcion('listo', 'Ya está descargada', null, 'Es parte de una playlist descargada')
         : opcion('basura', 'Borrar descarga', () => aviso('borrar', '¿Borrar descarga?', el('div', '', c.titulo + ' ' + BORRA + '.'), ['Cancelar'], ['Borrar', () => pedirApp('eliminar', { id: c.id }), 'lleno'])),
       opcion('lista', 'Guardar en una playlist', SIMPLY || red ? () => agregar({ canciones: [c] }) : null), suya ? opcion('cerrar', 'Quitar de ' + suya.titulo, SIMPLY || red ? quitar : null) : null,
-      opcion('disco', 'Ir al álbum', con(irDe(c, 'ALBUM'))), opcion('cuenta', 'Ir al artista', con(irDe(c, 'ARTIST'))), opcion('compartir', 'Compartir', () => compartir(c, 'watch?v=' + c.id)), opcionFijar(c, true), red ? opcionNo(c) : null);
+      opcion('disco', 'Ir al álbum', con(irDe(c, 'ALBUM'))), opcion('cuenta', 'Ir al artista', con(irDe(c, 'ARTIST'))), TV ? null : opcion('compartir', 'Compartir', () => compartir(c, 'watch?v=' + c.id)), opcionFijar(c, true), red ? opcionNo(c) : null);
   }
 
   function opcionesLista(p) {
@@ -471,7 +485,7 @@
     const renombrar = () => preguntarNombre('Cambiar nombre', p.titulo, async n => {
       if (deApp) { if (editar(() => { l.titulo = n; })) app.querySelector('.propia') ? repintarPropia() : verBiblioteca(); } else if (await editarYT(p, [{ action: 'ACTION_SET_PLAYLIST_NAME', playlistName: n }], 'Ahora se llama ' + n + '.')) { p.titulo = n; refrescar(); }
     }, deApp ? null : 'El nombre cambia en tu cuenta de YouTube Music.');
-    const eliminar = () => aviso('borrarLista', '¿Eliminar playlist?', el('div', '', p.titulo + (deApp ? ' se quitará de la app' : ' se eliminará de tu cuenta de YouTube Music, en todos tus dispositivos,') + ' y no se puede recuperar. Las canciones descargadas se quedan.'), ['Cancelar'], ['Eliminar', async () => {
+    const eliminar = () => aviso('borrarLista', '¿Eliminar playlist?', el('div', '', p.titulo + (deApp ? ' se quitará de la app' : ' se eliminará de tu cuenta de YouTube Music, en todos tus dispositivos,') + ' y no se puede recuperar.' + (TV ? '' : ' Las canciones descargadas se quedan.')), ['Cancelar'], ['Eliminar', async () => {
       if (deApp ? !editar(() => { delete bib.playlists[p.id]; bib.fijados = bib.fijados.filter(x => x.id !== p.id); }) : !await cambiarCuenta('/playlist/delete', { playlistId: p.id.slice(2) }, 'Playlist eliminada: ' + p.titulo + '.')) return;
       if (reg.playlists[p.id]?.sinc) pedirApp('soltar', { id: p.id }); if (!deApp) { await dormir(900); leerLado(); } verBiblioteca();
     }, 'lleno']);
@@ -481,13 +495,16 @@
       gente && !mix ? null : opcion('mix', 'Comenzar mix', si(intentar(async () => mix ? tocarEn(mix) : deApp ? mixDe(mezclar(l.canciones)[0].id) : tocarEn({ watchPlaylistEndpoint: { playlistId: 'RDAMPL' + await listaDe(p), params: 'wAEB' } })))),
       ...(gente ? [] : [opcion('luego', 'Reproducir a continuación', si(cola(true))), opcion('fila', 'Agregar a la fila', si(cola(false)))]),
       deApp || propiaYT || gustas || (gente && !SIMPLY) ? null : opcionGuardar(p, false), gente ? null : opcion('lista', 'Guardar en una playlist', si(() => agregar(que))),
-      deApp || gustas ? null : opcion('compartir', 'Compartir', intentar(async () => compartir(p, gente ? 'browse/' + p.id : 'playlist?list=' + await listaDe(p)))), opcionFijar(p, false),
+      deApp || gustas || TV ? null : opcion('compartir', 'Compartir', intentar(async () => compartir(p, gente ? 'browse/' + p.id : 'playlist?list=' + await listaDe(p)))), opcionFijar(p, false),
       (deApp || propiaYT) && !gustas ? opcion('lapiz', 'Cambiar nombre', sinRed() ? null : renombrar) : null, (deApp || propiaYT) && !gustas ? opcion('basura', 'Eliminar playlist', sinRed() ? null : eliminar) : null, deApp || propiaYT || gustas ? null : opcionNo(p));
   }
 
   // --- Menú de hamburguesa
   function menu() {
-    const perfil = el('div'), temas = el('div', 'tres'), pintarTemas = () => temas.replaceChildren(...TEMAS.map(t => boton('burbuja' + (t === tema ? ' si' : ''), () => { ponerTema(t); pintarTemas(); }, NOMBRES[t]))); pintarTemas();
+    const perfil = el('div'), temas = el('div', 'tres'), color1 = el('div'), color2 = el('div'), pintarTemas = () => {
+      const enfocado = raizDe().activeElement?.title, g = Object.hasOwn(GLASSY, color); temas.replaceChildren(...TEMAS.map(t => { const b = boton('burbuja' + (t === tema && !g ? ' si' : ''), () => { ponerTema(t, g ? 'neutro' : color); pintarTemas(); }, NOMBRES[t]); b.title = NOMBRES[t]; return b; }));
+      color1.replaceChildren(muestras(COLORES, pintarTemas)); color2.replaceChildren(muestras(GLASSY, pintarTemas)); if (enfocado) telon.querySelector(`[title="${enfocado}"]`)?.focus({ preventScroll: true });
+    };
     const simply = opcion('telefono', 'Modo Simply', SIMPLY ? null : activarSimply, SIMPLY ? 'Activado. Todo se guarda en este dispositivo.' : 'Sin cuenta: tu biblioteca se guarda en este dispositivo.'); if (SIMPLY) simply.classList.add('puesta'); simply.setAttribute('aria-pressed', SIMPLY);
     if (sinRed()) perfil.append(el('p', 'suave', 'Necesitas internet para revisar tu cuenta o cambiar de modo.'));
     else if (SIMPLY) perfil.append(opcion('cuenta', 'Iniciar sesión', activarYT, 'Cambia al Modo YT, con tu cuenta de YouTube Music.'), simply);
@@ -495,12 +512,12 @@
     else {
       const quien = el('div', '', el('div', 'corta', 'Tu cuenta de YouTube Music'), el('div', 'corta suave', '')), cara = el('div', 'hueco', icono('cuenta')), tarjeta = el('header', '', cara, quien);
       const salir = (titulo, nota, otra) => () => aviso('sesion', titulo, el('div', '', nota), ['Cancelar'], [otra ? 'Cambiar' : 'Cerrar sesión', () => { if (otra) recordar('entrar', '1'); pedirApp('cerrarSesion'); }, 'lleno']);
-      const queda = 'Tu música descargada se queda.';
+      const queda = TV ? '' : 'Tu música descargada se queda.';
       perfil.append(tarjeta, opcion('cuenta', 'Cambiar de cuenta', salir('¿Cambiar de cuenta?', 'Se cerrará la sesión actual y podrás entrar con otra. ' + queda, true)), simply, opcion('salir', 'Cerrar sesión', salir('¿Cerrar sesión?', queda)));
       pedir('/account/account_menu', {}).then(r => { const a = buscarTodo(r, 'activeAccountHeaderRenderer')[0]; if (!a) return; quien.firstChild.textContent = texto(a.accountName); quien.lastChild.textContent = texto(a.channelHandle) || texto(a.email); const f = foto(a.accountPhoto); if (f) { const i = imagen(f); i.style.borderRadius = '50%'; cara.replaceWith(i); } }).catch(() => {});
     }
-    abrirHoja([el('h2', '', 'Menú')], el('h3', '', 'Perfil'), perfil, el('h3', '', 'Tema'), temas,
-      ...(SIMPLY ? [el('h3', '', 'Copia de tu biblioteca'), opcion('exportar', 'Exportar', exportar, 'Guarda un archivo con tus playlists, Me gusta y guardados'), opcion('bajada', 'Importar', () => pedirApp('importar'), 'Agrega lo que falte; no borra nada')] : []));
+    abrirHoja([el('h2', '', 'Menú')], el('h3', '', 'Perfil'), perfil, transmision(), el('h3', '', 'Tema'), temas, el('h3', '', 'Color'), color1, el('h3', '', 'Glassy, siempre oscuro'), color2,
+      ...(SIMPLY && !TV ? [el('h3', '', 'Copia de tu biblioteca'), opcion('exportar', 'Exportar', exportar, 'Guarda un archivo con tus playlists, Me gusta y guardados'), opcion('bajada', 'Importar', () => pedirApp('importar'), 'Agrega lo que falte; no borra nada')] : [])); pintarTemas();
   }
 
   // --- Cambio de modo. Cada modo tiene su propio espacio en el navegador integrado: la sesión guardada nunca se copia ni se toca.
@@ -517,7 +534,7 @@
     const modos = [['yt', 'cuenta', 'Modo YT', 'Con tu cuenta de Google: tus playlists sincronizadas, tus Me gusta y tu biblioteca de YouTube Music. Puedes modificarlos desde aquí y los cambios se guardan en tu cuenta.'], ['simply', 'telefono', 'Modo Simply', 'Sin iniciar sesión: tus playlists, Me gusta y biblioteca se guardan solo en este dispositivo. Nada llega a ninguna cuenta.']]
       .map(([k, i, n, d]) => { const b = boton('modo', () => { elegido = k; pintar(); }, el('strong', '', icono(i), n), el('span', 'suave', d)); b.setAttribute('role', 'radio'); b.dataset.modo = k; return b; });
     const pintar = () => { for (const b of modos) b.setAttribute('aria-checked', b.dataset.modo === elegido); listo.disabled = !elegido; }; pintar(); const grupo = el('div', '', ...modos); grupo.setAttribute('role', 'radiogroup'); grupo.style.cssText = 'display:grid;gap:14px';
-    caja.append(el('h1', '', '¿Cómo quieres usar SimplyMusic?'), el('p', 'suave', 'Puedes cambiarlo después en el menú. En los dos modos necesitas internet para lo que no hayas descargado.'), grupo, listo); app.append(pantalla);
+    caja.append(el('h1', '', '¿Cómo quieres usar SimplyMusic?'), el('p', 'suave', 'Puedes cambiarlo después en el menú. ' + (TV ? 'En los dos modos necesitas internet.' : 'En los dos modos necesitas internet para lo que no hayas descargado.')), grupo, listo); app.append(pantalla);
   }
 
   async function verLista(p, clave = p.id, arriba) {
@@ -608,7 +625,7 @@
     const a = avisos.lastElementChild, clave = marcada();
     if (telon.classList.contains('si')) cerrarHoja(); else if (a) a.remove(); else if (panel.classList.contains('abierta')) grande(false);
     else if (clave === 'local' && vistaLocal) verLocal(); else if (!clave && padre && centro.querySelector('.pagina')) padre(); else if (!clave && raizVista && centro.querySelector('.cabeza')) raizVista();
-    else if (LOCAL ? clave !== 'local' : clave !== 'explorar' || generoActual) LOCAL ? verLocal() : verExplorar(); else pedirApp('salir');
+    else if (TV && LOCAL) pedirApp('salir'); else if (LOCAL ? clave !== 'local' : clave !== 'explorar' || generoActual) LOCAL ? verLocal() : verExplorar(); else pedirApp('salir');
   }
   const oficial = () => { actual++; grande(false); marcar('oficial'); modoOficial(true); };
   const entrar = () => { location.href = 'https://accounts.google.com/ServiceLogin?service=youtube&continue=' + encodeURIComponent('https://www.youtube.com/signin?action_handle_signin=true&next=' + encodeURIComponent('https://music.youtube.com/')); };
@@ -625,6 +642,7 @@
   const peso = cs => { const mb = cs.reduce((s, c) => s + segundos(c.dura), 0) * 0.0167; return mb > 900 ? (mb / 1024).toFixed(1) + ' GB' : Math.max(1, Math.round(mb)) + ' MB'; };
 
   function botonDescarga(p, todas) {
+    if (TV) return '';
     if (reg.playlists[p.id]?.sinc) return boton('tonal', () => aviso('soltar', '¿Dejar de sincronizar?', el('div', '', `${p.titulo} ya no avisará de cambios. Las canciones descargadas se quedan.`), ['Cancelar'], ['Dejar de sincronizar', () => pedirApp('soltar', { id: p.id }), 'lleno']), icono('listo'), 'Sincronizada');
     return boton('tonal', () => {
       const faltan = todas.filter(c => !reg.canciones[c.id]);
@@ -665,11 +683,12 @@
     return fila(deLocal(ids[i]), () => tocarLocal(ids, i));
   };
   function verLocal(cual) {
-    cual = typeof cual === 'string' ? cual : ''; const altura = vistaLocal === cual ? centro.scrollTop : 0; abrirVista('local'); vistaLocal = cual; raizVista = () => verLocal();
+    if (TV) return sinInternet('explorar', () => LOCAL ? pedirApp('reintentar') : verExplorar());
+    cual = typeof cual === 'string' ? cual : ''; const altura = vistaLocal === cual ? centro.scrollTop : 0; abrirVista('local'); vistaLocal = cual; raizVista = () => verLocal(); if (!emision && !aparatos.length) buscarAparatos();
     const p = reg.playlists[cual], ids = p ? p.ids.filter(id => reg.canciones[id]) : Object.keys(reg.canciones).sort((a, b) => reg.canciones[a].titulo.localeCompare(reg.canciones[b].titulo));
     const listas = Object.entries(reg.playlists).filter(([, l]) => l.ids.some(id => reg.canciones[id]));
     const cabeza = p ? [boton('tonal', () => verLocal(), 'Volver a Local'), el('h1', '', p.titulo), el('p', 'suave', `${ids.length} de ${p.ids.length} descargadas` + (p.sinc ? '' : ', sin sincronizar'))]
-      : [el('h1', '', 'Local'), el('p', 'suave', reg.carpeta), el('div', 'botones', boton('tonal', () => pedirApp('abrirCarpeta'), icono('carpeta'), 'Abrir carpeta'), MOVIL ? null : boton('tonal', () => pedirApp('cambiarCarpeta'), 'Cambiar carpeta'))];
+      : [el('h1', '', 'Local'), el('p', 'suave', reg.carpeta), el('div', 'botones', boton('tonal', () => pedirApp('abrirCarpeta'), icono('carpeta'), 'Abrir carpeta'), MOVIL ? null : boton('tonal', () => pedirApp('cambiarCarpeta'), 'Cambiar carpeta'), aparatos.length || emision ? boton('tonal', abrirCast, icono('cast'), emision ? emision.nombre : 'Transmitir') : null)];
     if (p) cabeza[0].style.margin = '0 0 18px';
     if (!ids.length) { centro.replaceChildren(...cabeza, el('p', 'suave', 'Todavía no hay música descargada. Abre una playlist y elige “Descargar playlist”, o deja presionada una canción.')); return; }
     const secciones = p || !listas.length ? [] : [el('h2', '', 'Playlists descargadas'), el('div', 'carril', ...listas.map(([id, l]) => { const hay = l.ids.filter(x => reg.canciones[x]); return boton('ficha', () => verLocal(id), imagen(deLocal(hay[0]).foto), el('div', 'corta', l.titulo), el('div', 'corta suave', `${hay.length} de ${l.ids.length}`)); }))];
@@ -684,15 +703,49 @@
   const yt = window.nuestro || {}, audio = new Audio(); audio.preload = 'auto'; audio.addEventListener('play', () => { modo = 'local'; });
   let modo = 'yt', lista = [], pos = 0, seguidas = 0, pintar = () => {}, volumenActual = 100;
   let turnoCola = 0;
-  const tocarEn = endpoint => { turnoCola++; audio.pause(); modo = 'yt'; ir(endpoint); }, tocarYT = watchEndpoint => tocarEn({ watchEndpoint });
+  // --- Chromecast: el teléfono lleva la fila y el aparato pide cada archivo. Solo música descargada.
+  let aparatos = [], emision = null, relojCast; // emision: { nombre, pos, seg, dura, jugando, vol, hay, t }
+  const buscarAparatos = () => { if (MOVIL) pedirApp('cast', { que: 'buscar' }); }, segCast = () => emision ? Math.min(emision.dura || 1e9, emision.seg + (emision.jugando ? (Date.now() - emision.t) / 1000 : 0)) : 0;
+  const paraCast = () => lista.map(id => ({ id, titulo: reg.canciones[id]?.titulo || '', artista: reg.canciones[id]?.artista || '' }));
+  const cargarCast = (i, seg = 0) => { pos = i; emision.pos = i; emision.seg = seg; emision.t = Date.now(); emision.dura = segundos(reg.canciones[lista[i]]?.dura); pedirApp('cast', { que: 'cargar', canciones: paraCast(), pos: i, seg }); estadoLocal(); };
+  // Una canción que no está descargada no se puede mandar: se explica y se deja elegir.
+  const noDescargada = c => aviso('cast', 'Falta descargarla', el('div', '', (c?.titulo ? c.titulo + ' no está' : 'Eso no está') + ' en tu teléfono, y al Chromecast solo se manda música descargada.'), ['Cancelar'], ['Dejar de transmitir', () => pedirApp('cast', { que: 'soltar' })], ...(c?.titulo ? [['Descargar', () => pedirApp('bajar', { canciones: [datos(c)] }), 'lleno']] : []));
+  function recibirCast(m) {
+    if (m.estado === 'conectado') {
+      const nueva = !emision; emision = { ...m, t: Date.now() };
+      if (nueva && m.hay && m.fila?.length) { lista = m.fila; pos = m.pos; modo = 'cast'; clearInterval(relojCast); relojCast = setInterval(estadoLocal, 500); estadoLocal(); } // la página se recargó mientras se transmitía
+      else if (nueva) {
+        const seguia = modo === 'local' && lista.length, seg = audio.currentTime || 0, id = ahoraSuena?.id; audio.pause(); yt.pausar?.();
+        if (!seguia && id && reg.canciones[id]) { lista = [id]; pos = 0; } modo = seguia || (id && reg.canciones[id]) ? 'cast' : modo; clearInterval(relojCast); relojCast = setInterval(estadoLocal, 500);
+        if (modo === 'cast') cargarCast(pos, seguia ? seg : 0); mensaje('Conectado a ' + m.nombre + (modo === 'cast' ? '.' : '. Elige una canción de Local.'));
+      } else if (m.hay) { const otra = pos !== m.pos; pos = m.pos; modo = 'cast'; estadoLocal(); if (otra && panel.classList.contains('abierta')) pintarGrande(); }
+    } else if (emision || m.motivo) {
+      const seg = segCast(), venia = modo === 'cast'; emision = null; clearInterval(relojCast);
+      // La música se queda en pausa en el teléfono: nunca empieza a sonar sola.
+      if (venia && reg.canciones[lista[pos]]) { modo = 'local'; prepararLocal(); const de = audio.src; audio.addEventListener('loadedmetadata', () => { if (audio.src === de) audio.currentTime = seg; }, { once: true }); estadoLocal(); } else if (venia) modo = 'yt';
+      avisos.querySelector('[data-clave=cast]')?.remove();
+      mensaje(m.motivo || 'Dejaste de transmitir.');
+    }
+    if (panel.classList.contains('abierta')) pintarGrande();
+  }
+  function abrirCast() {
+    buscarAparatos(); if (!emision) return abrirHoja([el('h2', '', 'Transmitir a…')], ...aparatos.map(a => opcion('cast', a.nombre, () => { mensaje('Conectando con ' + a.nombre + '…'); pedirApp('cast', { que: 'conectar', id: a.id }); })), el('p', 'suave', 'Solo se puede transmitir música descargada. Tu teléfono y el aparato deben estar en la misma red Wi-Fi.'));
+    const v = el('input'); v.type = 'range'; v.min = 0; v.max = 100; v.value = Math.round(emision.vol * 100); v.setAttribute('aria-label', 'Volumen del aparato'); v.oninput = () => llenar(v); v.onchange = () => pedirApp('cast', { que: 'vol', v: v.value / 100 }); llenar(v);
+    abrirHoja([el('h2', '', emision.nombre)], el('div', 'volumen', icono('volumen'), v), opcion('cerrar', 'Dejar de transmitir', () => pedirApp('cast', { que: 'soltar' }), 'La canción se queda en pausa en tu teléfono'));
+  }
+  const transmision = () => aparatos.length || emision ? opcion('cast', emision ? 'Transmitiendo a ' + emision.nombre : 'Transmitir', () => setTimeout(abrirCast, 0), emision ? 'Volumen y desconectar' : 'Chromecast y bocinas en tu Wi-Fi, con música descargada') : null;
+
+  const tocarEn = endpoint => {
+    if (emision) { const id = endpoint.watchEndpoint?.videoId; if (id && reg.canciones[id]) return tocarLocal([id], 0); const f = id && [...centro.querySelectorAll('.renglon')].find(x => x.cancion?.id === id)?.cancion; return void noDescargada(f); }
+    turnoCola++; audio.pause(); modo = 'yt'; ir(endpoint); }, tocarYT = watchEndpoint => tocarEn({ watchEndpoint });
   const colaPagina = () => $('#queue')?.queue?.store?.store;
   const pedirCola = async (que, donde) => { const r = await pedir('/music/get_queue', { queueContextParams: colaPagina()?.getState().queue.queueContextParams, queueInsertPosition: donde, ...que }); return (r.queueDatas || []).map(x => x.content).filter(enItem); };
   // Agrega después de la que suena, o al final. Con música local, la fila es la nuestra.
   async function encolar({ canciones: cs, playlistId }, luego) {
     const bien = () => mensaje(luego ? 'Sonará a continuación.' : 'Agregada a la fila.');
-    if (modo === 'local' && lista.length) {
+    if (modo !== 'yt' && lista.length) {
       const van = (cs || []).filter(c => reg.canciones[c.id]).map(c => c.id); if (!van.length) return mensaje('Está sonando música descargada: a esta fila solo entran canciones que ya descargaste.');
-      lista.splice(luego ? pos + 1 : lista.length, 0, ...van); bien(); if (panel.classList.contains('abierta')) pintarCola(); return;
+      lista.splice(luego ? pos + 1 : lista.length, 0, ...van); if (emision) pedirApp('cast', { que: 'fila', canciones: paraCast(), pos }); bien(); if (panel.classList.contains('abierta')) pintarCola(); return;
     }
     if (!colaPagina()?.getState().queue.items.length) return cs ? tocarPropia(cs, 0) : tocarEn({ watchPlaylistEndpoint: { playlistId } });
     const donde = luego ? 'INSERT_AFTER_CURRENT_VIDEO' : 'INSERT_AT_END', items = []; if (playlistId) items.push(...await pedirCola({ playlistId }, donde)); else for (let k = 0; k < cs.length; k += 50) items.push(...await pedirCola({ videoIds: cs.slice(k, k + 50).map(c => c.id) }, donde));
@@ -701,6 +754,7 @@
   }
   const enItem = x => (x?.playlistPanelVideoRenderer || x?.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer)?.videoId;
   async function tocarPropia(cs, i) {
+    if (emision) { if (!reg.canciones[cs[i].id]) return noDescargada(cs[i]); const hay = cs.filter(c => reg.canciones[c.id]).map(c => c.id); return tocarLocal(hay, hay.indexOf(cs[i].id)); }
     const id = cs[i].id, ids = cs.map(c => c.id); tocarYT({ videoId: id }); const turno = turnoCola, cola = colaPagina;
     try {
       const partes = []; for (let k = 0; k < ids.length; k += 50) partes.push(ids.slice(k, k + 50));
@@ -711,15 +765,20 @@
       s.dispatch({ type: 'CLEAR' }); s.dispatch({ type: 'ADD_ITEMS', payload: { nextQueueItemId: s.getState().queue.nextQueueItemId, index: 0, items, shuffleEnabled: false, shouldAssignIds: true } }); s.dispatch({ type: 'SET_INDEX', payload: donde });
     } catch (x) { console.warn('interfaz', x); if (turno === turnoCola) mensaje('La canción suena, pero no pude poner el resto de la playlist en la cola.'); }
   }
-  const estadoLocal = () => { const c = lista[pos] && reg.canciones[lista[pos]] && deLocal(lista[pos]); if (modo === 'local' && c) pintar({ id: c.id, titulo: c.titulo, artista: c.artista, caratula: c.foto, estado: audio.paused ? 2 : 1, seg: audio.currentTime, dura: audio.duration || segundos(c.dura), vol: volumenActual }); };
-  function tocarLocal(ids, i) {
-    turnoCola++; if (ids !== lista) lista = [...ids]; pos = i; if (!reg.canciones[ids[i]]) return saltar(1); const c = deLocal(ids[i]);
-    document.getElementById('movie_player')?.pauseVideo?.(); modo = 'local'; audio.volume = volumenActual / 100;
-    audio.src = MUSICA + c.archivo.split('/').map(encodeURIComponent).join('/'); audio.play().catch(x => { if (x.name !== 'AbortError') console.warn('local', x); });
+  const estadoLocal = () => { if (modo === 'cast' && emision) { const c = reg.canciones[lista[pos]] && deLocal(lista[pos]); if (c) pintar({ id: c.id, titulo: c.titulo, artista: c.artista, caratula: c.foto, estado: emision.jugando ? 1 : 2, seg: segCast(), dura: emision.dura || segundos(c.dura), vol: -1 }); return; } const c = lista[pos] && reg.canciones[lista[pos]] && deLocal(lista[pos]); if (modo === 'local' && c) pintar({ id: c.id, titulo: c.titulo, artista: c.artista, caratula: c.foto, estado: audio.paused ? 2 : 1, seg: audio.currentTime, dura: audio.duration || segundos(c.dura), vol: volumenActual }); };
+  function prepararLocal() {
+    const c = deLocal(lista[pos]); audio.src = MUSICA + c.archivo.split('/').map(encodeURIComponent).join('/');
     navigator.mediaSession.metadata = new MediaMetadata({ title: c.titulo, artist: c.artista, artwork: c.foto ? [{ src: c.foto }] : [] });
     for (const [a, f] of [['play', mando.tocar], ['pause', mando.pausar], ['nexttrack', mando.siguiente], ['previoustrack', mando.anterior], ['seekto', x => mando.irA(x.seekTime)]]) navigator.mediaSession.setActionHandler(a, f);
+  }
+  function tocarLocal(ids, i) {
+    turnoCola++; if (ids !== lista) lista = [...ids]; pos = i; if (!reg.canciones[ids[i]]) return saltar(1); document.getElementById('movie_player')?.pauseVideo?.();
+    if (emision) { modo = 'cast'; audio.pause(); return cargarCast(i); }
+    modo = 'local'; audio.volume = volumenActual / 100; prepararLocal(); audio.play().catch(x => { if (x.name !== 'AbortError') console.warn('local', x); });
     estadoLocal();
   }
+  // El widget pidió seguir con la última canción: se espera a saber si está descargada.
+  const seguirCon = id => { const t = setInterval(() => { if (!listoReg) return; clearInterval(t); if (reg.canciones[id]) tocarLocal([id], 0); else if (!sinRed()) tocarYT({ videoId: id }); }, 300); };
   const saltar = n => { if (pos + n >= 0 && pos + n < lista.length) tocarLocal(lista, pos + n); else audio.pause(); };
   audio.onplaying = () => { seguidas = 0; }; audio.onended = () => saltar(1);
   audio.onerror = () => { if (++seguidas < 4) saltar(1); else mensaje('No pude abrir los archivos descargados.'); pedirApp('registro'); };
@@ -727,70 +786,163 @@
   // El sistema necesita saber la duración y el segundo exacto para su propia barra de avance.
   const posicionSistema = () => { if (modo === 'local' && isFinite(audio.duration)) try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch { } };
   for (const e of ['loadedmetadata', 'play', 'pause', 'seeked']) audio.addEventListener(e, posicionSistema);
+  const alCast = (que, mas) => { pedirApp('cast', { que, ...mas }); return true; }, enCast = () => modo === 'cast' && !!emision;
   const mando = {
     // Tocar y pausar nunca alternan: Android manda "detener" aunque ya esté en pausa.
-    tocar: () => { if (modo === 'local') audio.play().catch(() => {}); else yt.tocar?.(); }, pausar: () => { audio.pause(); yt.pausar?.(); },
-    alternar: () => modo === 'local' ? (audio.paused ? audio.play() : audio.pause()) : yt.alternar?.(), siguiente: () => modo === 'local' ? saltar(1) : yt.siguiente?.(),
-    anterior: () => modo === 'local' ? (audio.currentTime > 4 ? audio.currentTime = 0 : saltar(-1)) : yt.anterior?.(), irA: s => modo === 'local' ? audio.currentTime = s : yt.irA?.(s),
+    tocar: () => { if (enCast()) alCast('tocar'); else if (modo !== 'yt') audio.play().catch(() => {}); else yt.tocar?.(); }, pausar: () => { if (enCast()) alCast('pausa'); audio.pause(); yt.pausar?.(); },
+    alternar: () => enCast() ? alCast(emision.jugando ? 'pausa' : 'tocar') : modo !== 'yt' ? (audio.paused ? audio.play() : audio.pause()) : yt.alternar?.(), siguiente: () => enCast() ? alCast('sig') : modo !== 'yt' ? saltar(1) : yt.siguiente?.(),
+    anterior: () => enCast() ? alCast('ant') : modo !== 'yt' ? (audio.currentTime > 4 ? audio.currentTime = 0 : saltar(-1)) : yt.anterior?.(), irA: s => { if (enCast()) { emision.seg = s; emision.t = Date.now(); alCast('ir', { seg: s }); } else if (modo !== 'yt') audio.currentTime = s; else yt.irA?.(s); },
     volumen: v => { volumenActual = v; audio.volume = v / 100; yt.volumen?.(v); },
+  // Segundo exacto de lo que suena, para la letra.
+    ahora: () => enCast() ? segCast() : modo !== 'yt' ? audio.currentTime : document.getElementById('movie_player')?.getCurrentTime?.() || 0,
   };
 
   // --- Carátula completa y cola: solo se abren si se toca la barra.
-  let panel, tapa, cola, largoCola = 0, pestana = 'cola', ahoraSuena = null, corazones = []; const letras = new Map();
+  let panel, tapa, cola, largoCola = 0, pestana = 'cola', ahoraSuena = null, duraActual = 0, corazones = []; const letras = new Map();
   const enCola = () => [...document.querySelectorAll('ytmusic-player-queue ytmusic-player-queue-item')].filter(x => x.data?.videoId);
-  function grande(ver = !panel.classList.contains('abierta')) { panel.classList.toggle('abierta', ver); app.classList.toggle('ampliada', ver); if (ver) pintarGrande(); }
+  function grande(ver = !panel.classList.contains('abierta')) { panel.classList.toggle('abierta', ver); app.classList.toggle('ampliada', ver); if (ver) { buscarAparatos(); pintarGrande(); } }
   const pintarCorazon = () => { const si = !!ahoraSuena?.id && leGusta(ahoraSuena); for (const b of corazones) if (b.getAttribute('aria-pressed') !== String(si)) { b.replaceChildren(icono(si ? 'gusta' : 'corazon')); b.setAttribute('aria-pressed', si); } };
   const corazon = () => { const b = redondo('corazon', 'Me gusta', () => ahoraSuena?.id ? gustar(ahoraSuena) : null); corazones.push(b); return b; };
   function pintarGrande() {
-    const m = navigator.mediaSession.metadata; if (!m) return;
+    const c = modo === 'cast' && reg.canciones[lista[pos]] && deLocal(lista[pos]), m = c ? { title: c.titulo, artist: c.artista, artwork: c.foto ? [{ src: c.foto }] : [] } : navigator.mediaSession.metadata; if (!m) return;
     const u = m.artwork?.length ? m.artwork[m.artwork.length - 1].src : ''; corazones = corazones.filter(b => !tapa.contains(b));
-    tapa.replaceChildren(imagen(modo === 'local' ? u : tamano(u, 544)), el('h1', '', m.title), el('div', 'suave', m.artist), el('div', 'botones', corazon(), redondo('lista', 'Guardar en una playlist', () => ahoraSuena?.id && agregar({ canciones: [ahoraSuena] })), redondo('puntos', 'Opciones', () => ahoraSuena?.id && opciones({ ...ahoraSuena })), MOVIL ? boton('burbuja', () => { pestana = 'letra'; pintarCola(); cola.scrollIntoView({ block: 'start' }); }, 'Ver letra') : null)); pintarCorazon(); pintarCola();
+    tapa.replaceChildren(...[imagen(modo !== 'yt' ? u : tamano(u, 544)), el('h1', '', m.title), el('div', 'suave', m.artist), emision ? el('div', 'suave emite', icono('cast'), emision.nombre) : null, el('div', 'botones', corazon(), redondo('lista', 'Guardar en una playlist', () => ahoraSuena?.id && agregar({ canciones: [ahoraSuena] })), redondo('puntos', 'Opciones', () => ahoraSuena?.id && opciones({ ...ahoraSuena })), aparatos.length || emision ? redondo('cast', 'Transmitir', abrirCast) : null, MOVIL ? boton('burbuja', () => { pestana = 'letra'; pintarCola(); cola.scrollIntoView({ block: 'start' }); }, 'Ver letra') : null)].filter(Boolean)); pintarCorazon(); pintarCola();
   }
   function pintarCola() {
     const arriba = burbujas([['cola', 'En la cola'], ['letra', 'Letra']], pestana, p => { pestana = p; pintarCola(); }); largoCola = enCola().length;
     if (pestana === 'letra') return pintarLetra(arriba);
-    if (modo === 'local') return cola.replaceChildren(arriba, ...lista.slice(pos, pos + 60).map((id, k) => reg.canciones[id] && filaLocal(lista, pos + k)).filter(Boolean));
+    if (modo !== 'yt') return cola.replaceChildren(arriba, ...lista.slice(pos, pos + 60).map((id, k) => reg.canciones[id] && filaLocal(lista, pos + k)).filter(Boolean));
     cola.replaceChildren(arriba, ...enCola().slice(0, 60).map(i => {
       const r = fila({ id: i.data.videoId, titulo: texto(i.data.title), artista: texto(i.data.shortBylineText), dura: texto(i.data.lengthText), foto: foto(i.data), menu: delMenu(i.data) }, () => i.querySelector('ytmusic-play-button-renderer')?.click()); return r;
     }));
   }
+  // --- Letra. Primero la sincronizada de LRCLIB (abierta, sin cuenta; solo recibe título y artista) y, si no hay una segura, la de YouTube Music.
+  const llano = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), junto = s => llano(s).replace(/&/g, ' y ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const VERSION = /\b(vivo|live|remix|mix|acustic[oa]|acoustic|karaoke|cover|instrumental|slowed|sped|speed|nightcore|demo|sinfonic[oa]|unplugged|session|sesion|version|edit|reverb)\b/g, versiones = s => [...new Set(llano(s).match(VERSION) || [])].sort().join();
+  const sinAdornos = s => junto(llano(s).replace(/[([][^)\]]*[)\]]/g, ' ').replace(/\b(feat|ft|con la participacion de)\b.*$/, ' ').replace(/\s[|•].*$/, ' '));
+  const artistas = s => llano(s).replace(/ [•·] .*$/, '').split(/,|;|\/|&| y | and | x | con |\bfeat\b\.?|\bft\b\.?|\bfeaturing\b/).map(a => junto(a).replace(/^(la|los|las|el|the) /, '').replace(/ (topic|vevo|oficial|official)$/, '')).filter(Boolean);
+  // Hay versiones en vivo y remixes con el mismo nombre: ante la duda no se usa, porque una letra desfasada es peor que una fija.
+  function elegirLetra(todas, c, dura) {
+    const quien = artistas(c.artista), propio = sinAdornos(c.titulo), nombres = new Set([propio, ...quien.map(a => propio.startsWith(a + ' ') ? propio.slice(a.length + 1) : propio)]), ver = versiones(c.titulo);
+    return todas.filter(x => x.syncedLyrics && nombres.has(sinAdornos(x.trackName)) && versiones(x.trackName) === ver && artistas(x.artistName).some(a => quien.includes(a)) && Math.abs(x.duration - dura) <= 2).sort((a, b) => Math.abs(a.duration - dura) - Math.abs(b.duration - dura))[0];
+  }
+  const enLineas = s => s.split('\n').flatMap(l => { const x = l.replace(/^(\[\d+:\d+(?:[.:]\d+)?\])+/, '').trim(); return [...l.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)].map(m => [m[1] * 60 + +m[2], x]); }).sort((a, b) => a[0] - b[0]);
+  const esperaLetra = new Map(), letraGuardada = id => new Promise(r => { const t = setTimeout(() => { esperaLetra.delete(id); r(null); }, 1500); esperaLetra.set(id, x => { clearTimeout(t); r(x); }); pedirApp('letra', { id }); });
+  let lrcHasta = 0;
+  async function deLRCLIB(c, dura) {
+    if (Date.now() < lrcHasta) return null; const titulo = c.titulo.replace(/[([][^)\]]*[)\]]/g, ' ').replace(/\s+/g, ' ').trim() || c.titulo, primero = c.artista.split(/ [•·] |,| y | & /)[0].trim();
+    const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ track_name: titulo, artist_name: primero }), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(12000) });
+    if (!r.ok) { if (r.status === 429) lrcHasta = Date.now() + 1000 * (+r.headers.get('retry-after') || 60); throw Error('LRCLIB ' + r.status); } const l = elegirLetra(await r.json(), c, dura); return l ? l.syncedLyrics : '';
+  }
+  async function leerLetra(c, dura) {
+    const bajada = !!reg.canciones[c.id]; if (bajada || LOCAL) try { const g = JSON.parse(await letraGuardada(c.id)); if (g && (g.lineas || g.letra)) return g; } catch { }
+    if (sinRed()) return { red: true }; let l = null, seguro = true;
+    try { const s = await deLRCLIB(c, dura), n = s && enLineas(s); if (n?.length > 3) l = { lineas: n, fuente: 'Letra sincronizada de LRCLIB' }; } catch (x) { seguro = false; console.warn('letra', x); }
+    if (!l) { const n = await pedir('/next', { videoId: c.id, isAudioOnly: true }), dir = buscarTodo(n, 'browseId').find(x => /^MPLY/.test(x)), r = dir && await pedir('/browse', { browseId: dir }), s = buscarTodo(r, 'musicDescriptionShelfRenderer')[0]; if (s) l = { letra: texto(s.description), fuente: texto(s.footer) }; }
+    if (l && bajada && seguro) pedirApp('guardarLetra', { id: c.id, texto: JSON.stringify(l) }); return l || { nada: true, otra: !seguro };
+  }
+  let relojLetra, quieta = 0;
   async function pintarLetra(arriba) {
-    const id = ahoraSuena?.id, caja = el('div', 'letra suave', 'Buscando la letra…'); cola.replaceChildren(arriba, caja); cola.scrollTop = 0; if (!id) return void (caja.textContent = 'Elige una canción.');
+    clearInterval(relojLetra); const c = ahoraSuena, id = c?.id, caja = el('div', 'letra suave', 'Buscando la letra…'); caja.style.minHeight = '60vh'; cola.replaceChildren(arriba, caja); cola.scrollTop = 0; if (!id) return void (caja.textContent = 'Elige una canción.');
+    // La duración llega un poco después que el título.
+    for (let k = 0; k < 20 && !duraActual; k++) await dormir(250); if (!caja.isConnected || ahoraSuena?.id !== id) return;
     try {
-      if (!letras.has(id)) {
-        if (sinRed()) return void (caja.textContent = 'Necesitas internet para ver la letra.');
-        const n = await pedir('/next', { videoId: id, isAudioOnly: true }), dir = buscarTodo(n, 'browseId').find(x => /^MPLY/.test(x)), r = dir && await pedir('/browse', { browseId: dir }), s = buscarTodo(r, 'musicDescriptionShelfRenderer')[0];
-        letras.set(id, s ? { letra: texto(s.description), fuente: texto(s.footer) } : null);
-      }
-      const l = letras.get(id); if (!l) return void (caja.textContent = 'YouTube Music no tiene la letra de esta canción.');
-      caja.classList.remove('suave'); caja.replaceChildren(l.letra, el('div', 'suave', '\n' + l.fuente));
+      let l = letras.get(id); if (!l) { l = await leerLetra(c, duraActual); if (!l.red && !l.otra) letras.set(id, l); } if (!caja.isConnected) return;
+      if (l.red || l.nada) return void (caja.textContent = l.red ? 'Necesitas internet para ver la letra.' : 'No encontré la letra de esta canción.');
+      caja.classList.remove('suave'); if (!l.lineas) return caja.replaceChildren(l.letra, el('div', 'suave', '\n' + l.fuente));
+      const filas = l.lineas.map(([s, x]) => boton('', () => { quieta = 0; mando.irA(s); }, x || '♪')); caja.classList.add('sinc'); caja.replaceChildren(...filas, el('div', 'suave', l.fuente)); let va = -1; quieta = 0;
+      for (const n of ['wheel', 'touchmove']) caja.addEventListener(n, () => { quieta = Date.now() + 5000; }, { passive: true }); // si se mueve la letra, deja de seguir un momento
+      const seguir = () => {
+        if (!caja.isConnected || !panel.classList.contains('abierta')) { if (!caja.isConnected) clearInterval(relojLetra); return; }
+        const s = mando.ahora() + .25; let n = -1; while (n + 1 < l.lineas.length && l.lineas[n + 1][0] <= s) n++; if (n === va && !(quieta && Date.now() > quieta)) return;
+        filas[va]?.classList.remove('va'); va = n; filas[n]?.classList.add('va'); if (Date.now() < quieta) return; quieta = 0;
+        const zona = cola.scrollHeight > cola.clientHeight + 4 ? cola : panel, z = zona.getBoundingClientRect(), f = (filas[n] || filas[0]).getBoundingClientRect(); if (zona === panel && caja.getBoundingClientRect().top > z.top + z.height * .55) return; // en el celular, solo si ya está viendo la letra
+        zona.scrollTo({ top: zona.scrollTop + f.top - z.top - z.height * .38, behavior: 'smooth' });
+      }; relojLetra = setInterval(seguir, 200); seguir();
     } catch (x) { console.warn('interfaz', x); caja.textContent = 'No pude cargar la letra.'; }
   }
 
-  // --- Tema: sistema, blanco o negro. El acento queda en una variable para elegir colores después.
+  // --- Tema. La base es sistema, blanco o negro; el color es aparte y cada uno trae su variante clara y oscura. Los glassy son siempre oscuros.
   const TEMAS = ['sistema', 'claro', 'oscuro'], NOMBRES = { sistema: 'Automático', claro: 'Blanco', oscuro: 'Negro' }, noche = matchMedia('(prefers-color-scheme: dark)');
-  let tema = window.__tema !== 'sistema' && window.__tema || localStorage.getItem('nuestro-tema') || 'sistema';
-  const ponerTema = t => {
-    tema = TEMAS.includes(t) ? t : 'sistema'; localStorage.setItem('nuestro-tema', tema); pedirApp('tema', { tema });
-    const oscuro = tema === 'oscuro' || (tema === 'sistema' && noche.matches);
-    app.classList.toggle('oscuro', oscuro); puente?.postMessage(JSON.stringify({ oscuro }));
+  const VARS = ['fondo', 'panel', 'tono', 'suave', 'acento', 'sobre'], COLORES = {
+    neutro: ['Blanco y negro', '#fff #f3f3f3 #e4e4e4 #5c5c5c #111 #fff', '#000 #121212 #262626 #a6a6a6 #fff #000'],
+    azul: ['Azul', '#f5f8fd #e9f0fb #d3e1f7 #505b6d #0b57d0 #fff', '#080a0c #12161c #222832 #a6abb3 #a8c7fa #191e26'], verde: ['Verde', '#f6f9f7 #eaf2ec #d5e5d9 #515e55 #146c2e #fff', '#050b07 #0c170f #162b1c #9dada2 #6dd58c #102015'],
+    naranja: ['Naranja', '#fbf8f5 #f6eee8 #edded1 #65594e #9a4600 #fff', '#0d0907 #1c140f #33251b #b3a9a1 #ffb787 #261b14'], rojo: ['Rojo', '#fcf6f6 #f8ebeb #f1d8d7 #695453 #b3261e #fff', '#0d0909 #1c1413 #332422 #b3a8a7 #ffb4ab #261b1a'],
+    morado: ['Morado', '#f9f8fb #f1eff7 #e4e0ef #5e5a67 #6750a4 #fff', '#0a090d #17151c #2a2633 #aca9b3 #d0bcff #1f1c26'], rosa: ['Rosa', '#fbf7f9 #f6ecf1 #eddae3 #66555d #9c2f63 #fff', '#0d090a #1c1317 #332329 #b3a8ac #ffb0cd #261a1f'],
+    turquesa: ['Turquesa', '#f5f9f9 #e8f2f2 #d1e4e4 #4e5e5e #006a6a #fff', '#040b0b #091818 #102b2b #99aeae #4fd8d8 #0c2020'], amarillo: ['Amarillo', '#f9f8f5 #f2f0e8 #e6e2d1 #5f5c4e #725c00 #fff', '#0c0a00 #1a1600 #2f2700 #b0aa8d #e9c400 #231d00'],
   };
+  // Glassy: arriba, abajo, dos manchas de luz, dos acentos y el texto sobre el acento.
+  const GLASSY = {
+    'glassy-azul': ['Glassy azul', '#0c1a3a #070a16 #1e4fc4 #0e7490 #a8c7fa #7fd4f5 #0a1c40'], 'glassy-morado': ['Glassy morado', '#231343 #0b0716 #6d3fc0 #a02c86 #d9c2ff #f3b5e6 #2a1450'], 'glassy-verde': ['Glassy verde', '#08291c #040d09 #0f7a4a #0e6b74 #7fe3a8 #7fdcd6 #05291a'],
+    'glassy-rosa': ['Glassy rosa', '#3a0f27 #12060d #b0275f #7a35a8 #ffb0cd #e6bcff #3d0c25'], 'glassy-naranja': ['Glassy naranja', '#38180a #120805 #a84512 #a32a45 #ffc08f #ffaeb0 #3a1504'], 'glassy-rojo': ['Glassy rojo', '#380d10 #120506 #a3202a #8a2f7a #ffb4ab #ffb0dc #3b080c'], 'glassy-turquesa': ['Glassy turquesa', '#06292d #030d0f #0b7480 #2050a8 #7fe0e4 #a5c8ff #04282b'],
+  };
+  const partes = c => c.replace('#', '').replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3').match(/../g).map(x => parseInt(x, 16)), mezcla = (a, b, n) => '#' + partes(a).map((x, k) => Math.round(x * (1 - n) + partes(b)[k] * n).toString(16).padStart(2, '0')).join('');
+  let tema = window.__tema !== 'sistema' && window.__tema || localStorage.getItem('nuestro-tema') || 'sistema', color = window.__color || localStorage.getItem('nuestro-color') || 'neutro';
+  const ponerTema = (t, c = color, elegido = true) => {
+    tema = TEMAS.includes(t) ? t : 'sistema'; color = Object.hasOwn(COLORES, c) || Object.hasOwn(GLASSY, c) ? c : 'neutro'; localStorage.setItem('nuestro-tema', tema); localStorage.setItem('nuestro-color', color); if (elegido) pedirApp('tema', { tema, color });
+    const g = GLASSY[color], oscuro = !!g || tema === 'oscuro' || (tema === 'sistema' && noche.matches), v = {}; let solidos;
+    if (g) {
+      const [arriba, abajo, m1, m2, acento, acento2, sobre] = g[1].split(' ');
+      Object.assign(v, { fondo: `radial-gradient(75% 28% at 14% 30%, ${m1}80, transparent) fixed, radial-gradient(85% 30% at 88% 68%, ${m2}80, transparent) fixed, linear-gradient(${arriba}, ${abajo}) fixed, ${abajo}`, panel: 'rgba(255,255,255,.07)', tono: 'rgba(255,255,255,.14)', suave: '#d0d0d8', acento, acento2, sobre, filo: 'rgba(255,255,255,.12)', hoja: `linear-gradient(160deg, ${mezcla(arriba, '#ffffff', .14)}, ${mezcla(abajo, '#ffffff', .08)})` });
+      solidos = { fondo: arriba, panel: mezcla(abajo, '#ffffff', .07), suave: v.suave, acento, sobre };
+    } else { COLORES[color][oscuro ? 2 : 1].split(' ').forEach((x, k) => { v[VARS[k]] = x; }); solidos = v; }
+    for (const k of [...VARS, 'acento2', 'filo', 'hoja']) v[k] ? app.style.setProperty('--' + k, v[k]) : app.style.removeProperty('--' + k);
+    app.classList.toggle('oscuro', oscuro); app.classList.toggle('glassy', !!g);
+    const colores = { texto: oscuro ? '#f2f2f2' : '#111111' }; for (const k of ['fondo', 'panel', 'suave', 'acento', 'sobre']) colores[k] = mezcla(solidos[k], solidos[k], 0); puente?.postMessage(JSON.stringify({ oscuro, colores }));
+  };
+  const muestras = (grupo, cambio) => { const m = el('div', 'muestras', ...Object.entries(grupo).map(([k, x]) => {
+    const b = boton('muestra', () => { ponerTema(tema, k); cambio(); }, icono('listo')), c = x[1].split(' '), o = x[2]?.split(' '); b.title = x[0]; b.setAttribute('aria-label', x[0]); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === color);
+    b.style.background = !o ? `linear-gradient(135deg, ${c[2]}, ${c[3]})` : k === 'neutro' ? 'linear-gradient(135deg, #fff 50%, #000 50%)' : `linear-gradient(135deg, ${o[4]} 50%, ${c[4]} 50%)`; return b;
+  })); m.setAttribute('role', 'radiogroup'); return m; };
+
+  // --- Control remoto: las flechas buscan lo más cercano en esa dirección, OK toca y OK sostenido abre las opciones.
+  let raizTV; const raizDe = () => raizTV;
+  const capaTV = () => { const b = app.querySelector('.bienvenida'), v = [...avisos.children].reverse().find(a => a.querySelectorAll('button').length > 1); return v || (telon.classList.contains('si') ? telon.firstChild : b || (panel.classList.contains('abierta') ? null : app)); };
+  const alcanzables = () => { const z = capaTV(); return (z ? [z] : [panel, app.querySelector('.barra'), avisos]).flatMap(x => [...x.querySelectorAll('button:not([disabled]), input:not([type=range]), input[aria-label=Avance]')]).filter(e => { if (z === app && (e.closest('.grande') || e.closest('.telon'))) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); };
+  const enfocar = e => { if (!e) return; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); };
+  const primero = () => { const z = capaTV(), l = alcanzables(), en = s => l.find(e => e.matches(s)); enfocar(z && z !== app ? en('.lleno') || en('.modo') || en('.opcion') || l[0] : en('.centro .lleno') || en('.centro .fila') || en('.centro .ficha') || en('.centro .botones button') || en('.principal') || en('.centro .burbuja.si') || en('.nav.activo') || l[0]); };
+  function mover(dir) {
+    const a = raizTV.activeElement, l = alcanzables(); if (!a || !l.includes(a)) return primero(); const r = a.getBoundingClientRect(), h = dir === 'ArrowLeft' || dir === 'ArrowRight', s = dir === 'ArrowRight' || dir === 'ArrowDown' ? 1 : -1; let mejor, menos = Infinity;
+    for (const e of l) {
+      if (e === a) continue; const q = e.getBoundingClientRect(), avance = h ? (s > 0 ? q.left - r.right : r.left - q.right) : (s > 0 ? q.top - r.bottom : r.top - q.bottom); if (avance < -Math.min(h ? r.width : r.height, h ? q.width : q.height) / 2) continue;
+      const lado = h ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right), centro_ = h ? Math.abs(q.top + q.height / 2 - r.top - r.height / 2) : Math.abs(q.left + q.width / 2 - r.left - r.width / 2);
+      const misma = ['.lado', '.barra', '.burbujas', '.carril', '.tapa', '.cola', '.centro'].some(z => { const x = a.closest(z); return x && x === e.closest(z); }); if (h && lado > 0 && misma) continue;
+      const d = Math.max(0, avance) + lado * 4 + centro_ * .3 + (misma ? 0 : 60); if (d < menos) { menos = d; mejor = e; }
+    }
+    if (mejor) enfocar(mejor);
+  }
+  function controlTV() {
+    let t, largo = false, tecla = 0; const opcionesDe = e => e?.matches('.fila, .ficha, .mia') && e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    window.addEventListener('keydown', e => {
+      const a = raizTV.activeElement, escribe = a?.tagName === 'INPUT' && a.type !== 'range'; tecla = Date.now(); if (app.classList.contains('oficial')) return;
+      if (/^Arrow/.test(e.key)) {
+        if (escribe && /Left|Right/.test(e.key) && a.value) return; e.preventDefault(); e.stopPropagation(); if (a?.type === 'range' && /Left|Right/.test(e.key)) return void mando.irA(Math.max(0, mando.ahora() + (e.key === 'ArrowRight' ? 10 : -10))); mover(e.key);
+      } else if (e.key === 'Enter') {
+        if (escribe) { if (!a.value.trim() || !e.isTrusted) { e.preventDefault(); e.stopPropagation(); pedirApp('teclado'); } return; }
+        e.preventDefault(); e.stopPropagation(); if (e.repeat) return; if (!a) return primero(); largo = false; clearTimeout(t); t = setTimeout(() => { largo = !!opcionesDe(a) || a.matches('.fila, .ficha, .mia'); }, 600);
+      } else if (e.key === 'ContextMenu') { e.preventDefault(); opcionesDe(a); }
+    }, true);
+    window.addEventListener('keyup', e => { if (e.key !== 'Enter') return; const a = raizTV.activeElement; if (a?.tagName === 'INPUT' && a.type !== 'range') return; e.preventDefault(); e.stopPropagation(); clearTimeout(t); if (!largo) { a?.click(); } largo = false; }, true);
+    // Cuando la pantalla cambia después de usar el control, lo primero de la nueva queda elegido.
+    let espera; new MutationObserver(() => { clearTimeout(espera); espera = setTimeout(() => { const a = raizTV.activeElement; if (Date.now() - tecla < 15000 && (!a || !alcanzables().includes(a)) && !centro.textContent.startsWith('Cargando')) primero(); }, 250); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    setTimeout(primero, 1500);
+  }
 
   function armar() {
     const casa = document.createElement('div'); casa.id = 'nuestra-interfaz';
     casa.style.cssText = 'position:fixed;z-index:2147483000;left:0;top:0;width:0;height:0';
-    const raiz = casa.attachShadow({ mode: 'open' }), estilo = el('style'); estilo.textContent = CSS;
+    const raiz = raizTV = casa.attachShadow({ mode: 'open' }), estilo = el('style'); estilo.textContent = CSS;
     const nav = (n, clave, nombre, f) => { const b = boton('nav', f, icono(n), nombre); b.dataset.clave = clave; return b; };
     const buscar = el('input'); buscar.placeholder = 'Buscar canciones'; buscar.setAttribute('aria-label', 'Buscar canciones');
-    buscar.onkeydown = e => { if (e.key === 'Enter' && buscar.value.trim()) { verBusqueda(buscar.value.trim()); if (MOVIL) buscar.blur(); } };
+    buscar.onkeydown = e => { if (e.key === 'Enter' && buscar.value.trim()) { verBusqueda(buscar.value.trim()); if (MOVIL || TV) buscar.blur(); } };
     const bTexto = el('div', 'corta'), bBarra = el('progress'); bBarra.max = 100; bajando = el('div', 'bajando', bTexto, bBarra, boton('suave', () => pedirApp('cancelar'), 'Detener')); avisos = el('div', 'avisos');
     telon = el('div', 'telon'); telon.onclick = e => { if (e.target === telon) cerrarHoja(); }; mias = el('div', 'mias'); centro = el('main', 'centro');
     const lado = el('nav', 'lado', buscar, nav('casa', 'explorar', 'Explorar', () => verExplorar()), nav('gusta', 'gusta', 'Me gusta', () => verGusta()), nav('biblioteca', 'biblioteca', 'Biblioteca', () => verBiblioteca()),
-      nav('bajada', 'local', 'Local', () => verLocal()), mias, bajando, boton('nav arriba', menu, icono('menu'), el('span', '', 'Menú')));
+      TV ? null : nav('bajada', 'local', 'Local', () => verLocal()), mias, bajando, boton('nav arriba', menu, icono('menu'), el('span', '', 'Menú')));
     lado.lastChild.setAttribute('aria-label', 'Menú');
 
     const portada = el('div'), titulo = el('div', 'corta', 'Elige una canción'), artista = el('div', 'corta suave');
-    const ahora = boton('ahora', () => grande(), portada, el('div', '', titulo, artista)); ahora.title = 'Ver carátula y cola';
+    const ahora = boton('ahora', () => (ahoraSuena?.id || panel.classList.contains('abierta')) && grande(), portada, el('div', '', titulo, artista)); ahora.title = 'Ver carátula y cola';
     const play = redondo('tocar', 'Reproducir o pausar', () => mando.alternar(), 'principal');
     const t1 = el('span', '', '0:00'), t2 = el('span', '', '0:00'), avance = el('input'), vol = el('input');
     avance.type = vol.type = 'range'; avance.min = vol.min = 0; vol.max = 100; avance.max = 1; avance.value = 0; avance.setAttribute('aria-label', 'Avance'); vol.setAttribute('aria-label', 'Volumen'); t1.style.textAlign = 'right'; t2.style.textAlign = 'left';
@@ -801,23 +953,24 @@
     tapa = el('div', 'tapa'); cola = el('div', 'cola'); panel = el('section', 'grande', redondo('bajar', 'Cerrar', () => grande(false)), tapa, cola);
     app = el('div', 'app', lado, centro, panel, avisos, barra, telon); raiz.append(estilo, app);
     for (const t of ['keydown', 'keyup', 'keypress']) casa.addEventListener(t, e => { if (e.key === 'Escape' && t === 'keydown') telon.classList.contains('si') ? cerrarHoja() : grande(false); e.stopPropagation(); });
-    document.body.append(casa); ponerTema(tema); noche.onchange = () => ponerTema(tema);
+    document.body.append(casa); ponerTema(tema, color, false); noche.onchange = () => ponerTema(tema, color, false); if (TV) controlTV();
 
     let anterior = '', icon = '';
     window.addEventListener('nuestro-estado', ({ detail }) => { if (modo === 'yt') pintar(detail); });
     pintar = d => {
-      const clave = d.id + d.titulo + d.caratula, suena = d.estado === 1 || d.estado === 3;
+      duraActual = d.dura || 0; const clave = d.id + d.titulo + d.caratula, suena = d.estado === 1 || d.estado === 3;
       if (!arrastra) { avance.max = Math.max(1, d.dura); avance.value = d.seg; llenar(avance); t1.textContent = reloj(d.seg); } t2.textContent = reloj(d.dura);
       if (d.vol >= 0 && raiz.activeElement !== vol) { vol.value = d.vol; llenar(vol); }
       if (icon !== (icon = suena ? 'pausa' : 'tocar')) play.replaceChildren(icono(icon));
       if (panel.classList.contains('abierta') && pestana === 'cola' && enCola().length !== largoCola) pintarCola();
       if (!SIMPLY) pintarCorazon(); if (clave === anterior) return; anterior = clave; sonando = d.id; ahoraSuena = d.id && d.titulo ? { id: d.id, titulo: d.titulo, artista: d.artista, dura: d.dura ? reloj(d.dura) : '', foto: /^https:/.test(d.caratula) ? d.caratula : '' } : null; pintarCorazon();
-      puente?.postMessage(JSON.stringify({ titulo: d.titulo ? d.titulo + ' · ' + d.artista : 'SimplyMusic' })); titulo.textContent = d.titulo || 'Elige una canción'; artista.textContent = d.artista; portada.replaceChildren(imagen(d.caratula));
+      puente?.postMessage(JSON.stringify({ titulo: d.titulo ? d.titulo + ' · ' + d.artista : 'SimplyMusic', id: d.id || '' })); titulo.textContent = d.titulo || 'Elige una canción'; artista.textContent = d.artista; portada.replaceChildren(imagen(d.caratula));
       app.querySelectorAll('.fila[data-id]').forEach(f => f.classList.toggle('suena', f.dataset.id === sonando));
       if (panel.classList.contains('abierta')) pintarGrande();
     };
     puente?.addEventListener('message', ({ data: m }) => {
-      if (m.tipo === 'registro') {
+      if (m.tipo === 'tema') { if (m.tema !== tema || (m.color || 'neutro') !== color) ponerTema(m.tema, m.color || 'neutro', false); } // manda lo guardado por el programa
+      else if (m.tipo === 'registro') {
         reg = m; MUSICA = m.base || MUSICA; app.querySelectorAll('.renglon').forEach(r => r.cancion && ponerMarca(r)); app.querySelectorAll('.descarga').forEach(b => b.pintar()); if (vistaLocal !== null && app.querySelector('.nav.activo')?.dataset.clave === 'local') verLocal(vistaLocal);
         if (!listoReg) { listoReg = true; setTimeout(buscarCambios, 3000); setInterval(buscarCambios, 30 * 60000); }
       } else if (m.tipo === 'biblioteca') {
@@ -825,14 +978,16 @@
         pintarLado(); pintarCorazon(); if (SIMPLY && !LOCAL && ['biblioteca', 'gusta'].includes(marcada())) marcada() === 'gusta' ? verGusta() : verBiblioteca(); else if (SIMPLY && bib.fijados.length && marcada() === 'explorar' && !generoActual) verExplorar();
       } else if (m.tipo === 'importado') importar(m.texto); else if (m.tipo === 'avance') {
         bajando.classList.toggle('si', m.activo); app.classList.toggle('con-bajada', m.activo); if (m.activo) { bTexto.textContent = `Descargando ${m.numero} de ${m.total}: ${m.titulo}`; bBarra.value = m.por; }
-      } else if (m.tipo === 'mensaje') mensaje(m.texto); else if (m.tipo === 'atras') atras(); else if (m.tipo === 'pausar') mando.pausar();
+      } else if (m.tipo === 'aparatos') { const antes = aparatos.length; aparatos = m.lista; if (!antes !== !aparatos.length) { if (panel.classList.contains('abierta')) pintarGrande(); else if (marcada() === 'local' && vistaLocal !== null) verLocal(vistaLocal); } }
+      else if (m.tipo === 'seguir') seguirCon(m.id); else if (m.tipo === 'cast') recibirCast(m); else if (m.tipo === 'letra') { esperaLetra.get(m.id)?.(m.texto); esperaLetra.delete(m.id); } else if (m.tipo === 'mensaje') mensaje(m.texto); else if (m.tipo === 'atras') atras(); else if (m.tipo === 'pausar') mando.pausar();
     });
-    window.addEventListener('offline', () => { if (ultima) { const v = ultima; v(); } mensaje('Te quedaste sin internet. Local sigue disponible.'); });
+    window.addEventListener('offline', () => { if (ultima) { const v = ultima; v(); } mensaje(TV ? 'Te quedaste sin internet.' : 'Te quedaste sin internet. Local sigue disponible.'); });
     window.addEventListener('online', () => {
       if (!LOCAL) { if (ultima) ultima(); buscarCambios(); } else if (audio.paused) pedirApp('reintentar');
       else aviso('volvio', 'Volvió el internet', el('div', '', 'Al conectar se detiene la canción que suena.'), ['Después'], ['Conectar', () => pedirApp('reintentar'), 'lleno']);
     });
     window.nuestro = { ...yt }; Object.assign(window.nuestro, { verBiblioteca, verGusta, verPropia, tocarPropia, opciones, opcionesLista, encolar, bienvenida, menu, biblioteca: () => bib, importar, verLista, verBusqueda, grande, oficial, ponerTema, verExplorar, verLocal, buscarCambios, comparar, mando, atras, audio, registro: () => reg, raiz });
+    if (PEDIDA) seguirCon(PEDIDA);
     window.quitarPortada?.(); if (LOCAL) verLocal(); else if (!MODO) { bienvenida(); revisarRed(); } else if (!SIMPLY && (ENTRAR || recuerdo('entrar')) && !haySesion()) { localStorage.removeItem('nuestro-entrar'); entrar(); } else { verExplorar(); leerLado(); revisarRed(); } pedirApp('registro');
   }
   const espera = setInterval(() => { if (document.body && (LOCAL || $('ytmusic-app')?.networkManager && window.ytcfg && window.nuestro)) { clearInterval(espera); try { armar(); } catch (x) { console.error('interfaz', x); } } }, 100);

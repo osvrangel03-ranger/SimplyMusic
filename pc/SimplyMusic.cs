@@ -17,6 +17,11 @@ using Forms = System.Windows.Forms;
 // La ventana. La interfaz está en interfaz.js y la limpieza de la página en pagina.js.
 class SimplyMusic : Window
 {
+#if BETA
+    const string Nombre = "SimplyMusic Beta"; // la experimental vive aparte de la estable
+#else
+    const string Nombre = "SimplyMusic";
+#endif
     const string Inicio = "https://music.youtube.com/", Local = "https://app.simplymusic.test/", Musica = "descargas.simplymusic.test";
     static readonly string Carpeta = AppDomain.CurrentDomain.BaseDirectory;
     static readonly string[] Anuncios = {
@@ -34,7 +39,7 @@ class SimplyMusic : Window
 
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int n);
 
-    WebView2 web = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.Black }; CoreWebView2Environment entorno; bool noche = true;
+    WebView2 web = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.Black }; CoreWebView2Environment entorno; bool noche = true; string colorFondo, colorPanel;
     readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
     readonly string salida, guion, perfil, archivoTema, archivoAjustes, archivoBiblioteca; readonly bool sinRed;
     Dictionary<string, object> ajustes = new Dictionary<string, object>(); Descargas descargas;
@@ -46,8 +51,8 @@ class SimplyMusic : Window
         perfil = salida != null ? salida + "-perfil" : Path.Combine(Carpeta, "datos"); archivoTema = Path.Combine(perfil, "tema.txt");
         archivoAjustes = Path.Combine(perfil, "ajustes.json"); archivoBiblioteca = Path.Combine(perfil, "biblioteca.json"); sinRed = args.Contains("--sin-internet");
         if (File.Exists(archivoAjustes)) try { ajustes = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(archivoAjustes)); } catch (Exception) { }
-        Title = "SimplyMusic"; Width = 1180; Height = 760; MinWidth = 760; MinHeight = 480;
-        Content = web; Tema(!File.Exists(archivoTema) || File.ReadAllText(archivoTema) != "claro");
+        Title = Nombre; Width = 1180; Height = 760; MinWidth = 760; MinHeight = 480;
+        Content = web; { var t = File.Exists(archivoTema) ? File.ReadAllText(archivoTema).Split(' ') : new[] { "oscuro" }; if (t.Length > 2) { colorFondo = t[1]; colorPanel = t[2]; } Tema(t[0] != "claro"); }
 
         // Minimizada se queda en la barra de tareas: la música sigue, pero deja de dibujar para gastar menos.
         StateChanged += (s, e) => web.Visibility = WindowState == WindowState.Minimized ? Visibility.Hidden : Visibility.Visible;
@@ -59,17 +64,19 @@ class SimplyMusic : Window
     void Tema(bool oscura)
     {
         noche = oscura;
-        int oscuro = noche ? 1 : 0, fondo = noche ? 0x121212 : 0xF3F3F3, letra = noche ? 0xF2F2F2 : 0x111111; var h = new WindowInteropHelper(this).EnsureHandle();
+        int oscuro = noche ? 1 : 0, fondo = Windows(Tono(colorPanel, noche ? "#121212" : "#f3f3f3")), letra = noche ? 0xF2F2F2 : 0x111111; var h = new WindowInteropHelper(this).EnsureHandle();
         DwmSetWindowAttribute(h, 20, ref oscuro, 4); DwmSetWindowAttribute(h, 35, ref fondo, 4); DwmSetWindowAttribute(h, 36, ref letra, 4);
-        Background = noche ? Brushes.Black : Brushes.White; web.DefaultBackgroundColor = noche ? System.Drawing.Color.Black : System.Drawing.Color.White;
+        var f = Tono(colorFondo, noche ? "#000000" : "#ffffff"); Background = new SolidColorBrush(Color.FromRgb(f.R, f.G, f.B)); web.DefaultBackgroundColor = f;
     }
+    static System.Drawing.Color Tono(string c, string siNo) { return System.Drawing.ColorTranslator.FromHtml(c != null && System.Text.RegularExpressions.Regex.IsMatch(c, "^#[0-9a-f]{6}$") ? c : siNo); }
+    static int Windows(System.Drawing.Color c) { return c.R | c.G << 8 | c.B << 16; }
 
     void Mostrar() { if (WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(this); Activate(); }
 
     void Error(Exception x)
     {
         if (salida != null) { File.AppendAllText(salida + ".log", "ERROR " + x + "\n"); Close(); }
-        else MessageBox.Show(x.Message, "SimplyMusic");
+        else MessageBox.Show(x.Message, Nombre);
     }
 
     string Ajuste(string k) { object v; return ajustes.TryGetValue(k, out v) ? v as string : null; }
@@ -97,18 +104,21 @@ class SimplyMusic : Window
     {
         if (modo != "yt" && modo != "simply") return;
         if (cerrar) await web.CoreWebView2.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.Cookies);
-        Ajustar("modo", modo); var antes = web; web = new WebView2(); Tema(noche); Content = web; antes.Dispose(); Title = "SimplyMusic";
+        Ajustar("modo", modo); var antes = web; web = new WebView2(); Tema(noche); Content = web; antes.Dispose(); Title = Nombre;
         await Arrancar(modo == "yt" ? "#smentrar=1" : "");
     }
     async void Seguro(Func<Task> f) { try { await f(); } catch (Exception x) { Error(x); } }
 
     static bool Permitida(string dir) { Uri u; return Uri.TryCreate(dir, UriKind.Absolute, out u) && u.Host == "music.youtube.com" && EnModoYT.Any(p => u.AbsolutePath.StartsWith(p)); }
 
+    // Letras de canciones descargadas, para verlas sin internet.
+    string ArchivoLetra(string id) { if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z0-9_-]{11}$")) throw new ArgumentException("Canción no válida"); return Path.Combine(perfil, "letras", id + ".json"); }
+
     void Accion(Dictionary<string, object> d)
     {
         switch ((string)d["accion"])
         {
-            case "registro": Enviar(new { tipo = "tema", tema = Ajuste("tema") ?? "sistema" }); descargas.Revisar(); // la biblioteca va después: algunas pantallas usan lo descargado
+            case "registro": Enviar(new { tipo = "tema", tema = Ajuste("tema") ?? "sistema", color = Ajuste("color") ?? "neutro" }); descargas.Revisar(); // la biblioteca va después: algunas pantallas usan lo descargado
                 Enviar(new { tipo = "biblioteca", texto = File.Exists(archivoBiblioteca) ? File.ReadAllText(archivoBiblioteca) : null }); break;
             case "guardarBiblioteca": GuardarBiblioteca((string)d["texto"]); break;
             case "exportar":
@@ -127,7 +137,9 @@ class SimplyMusic : Window
             case "soltar": descargas.Soltar((string)d["id"]); break;
             case "eliminar": descargas.Eliminar((string)d["id"]); break;
             case "cancelar": descargas.Cancelar(); break;
-            case "tema": Ajustar("tema", (string)d["tema"]); break;
+            case "tema": { object v; Ajustar("tema", (string)d["tema"]); if (d.TryGetValue("color", out v) && v is string) Ajustar("color", (string)v); break; }
+            case "letra": { var f = ArchivoLetra((string)d["id"]); Enviar(new { tipo = "letra", id = d["id"], texto = File.Exists(f) ? File.ReadAllText(f) : null }); break; }
+            case "guardarLetra": { var f = ArchivoLetra((string)d["id"]); Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllText(f, (string)d["texto"]); break; }
             case "sinRed": web.CoreWebView2.Navigate(Local + "local.html"); break;
             case "reintentar": web.CoreWebView2.Navigate(Inicio); break;
             case "abrirCarpeta": Process.Start(new ProcessStartInfo(descargas.Carpeta) { UseShellExecute = true }); break;
@@ -151,10 +163,10 @@ class SimplyMusic : Window
         bool primera = descargas == null; if (primera) descargas = new Descargas(Path.Combine(Carpeta, "yt-dlp.exe"), Enviar); // al cambiar de modo las descargas siguen
         // Solo se expone la carpeta "web", nunca la de la app: ahí vive la sesión.
         c.SetVirtualHostNameToFolderMapping(new Uri(Local).Host, Path.Combine(Carpeta, "web"), CoreWebView2HostResourceAccessKind.DenyCors);
-        var propia = salida != null ? salida + "-musica" : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), "SimplyMusic");
+        var propia = salida != null ? salida + "-musica" : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), Nombre);
         if (!primera) c.SetVirtualHostNameToFolderMapping(Musica, descargas.Carpeta, CoreWebView2HostResourceAccessKind.Allow);
         else try { AbrirCarpeta(Ajuste("carpeta") ?? propia); } catch (Exception) { AbrirCarpeta(propia); } // por ejemplo, una memoria USB desconectada
-        await c.AddScriptToExecuteOnDocumentCreatedAsync("window.__tema=" + json.Serialize(Ajuste("tema") ?? "sistema") + ";window.__modo=" + json.Serialize(Modo));
+        await c.AddScriptToExecuteOnDocumentCreatedAsync("window.__tema=" + json.Serialize(Ajuste("tema") ?? "sistema") + ";window.__color=" + json.Serialize(Ajuste("color") ?? "neutro") + ";window.__modo=" + json.Serialize(Modo));
         // Una carga interrumpida por otra (por ejemplo, al cerrar sesión) no significa que falte internet.
         ulong vigente = 0; c.NavigationStarting += (s, e) => vigente = e.NavigationId;
         c.NavigationCompleted += (s, e) => { if (!e.IsSuccess && e.NavigationId == vigente && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled && !c.Source.StartsWith(Local)) c.Navigate(Local + "local.html"); };
@@ -165,7 +177,7 @@ class SimplyMusic : Window
         c.Settings.AreDefaultScriptDialogsEnabled = false;
         c.ScriptDialogOpening += (s, e) => { if (e.Kind == CoreWebView2ScriptDialogKind.Beforeunload) e.Accept(); };
         // En la pantalla de Google no está nuestra interfaz: el título dice cómo regresar.
-        c.NavigationCompleted += (s, e) => { if (e.IsSuccess && !c.Source.StartsWith(Inicio) && !c.Source.StartsWith(Local)) Title = "SimplyMusic · Alt + ← para volver sin iniciar sesión"; };
+        c.NavigationCompleted += (s, e) => { if (e.IsSuccess && !c.Source.StartsWith(Inicio) && !c.Source.StartsWith(Local)) Title = Nombre + " · Alt + ← para volver sin iniciar sesión"; };
         c.NewWindowRequested += (s, e) =>
         {
             e.Handled = true; Uri u;
@@ -177,7 +189,7 @@ class SimplyMusic : Window
             var d = json.Deserialize<Dictionary<string, object>>(e.TryGetWebMessageAsString());
             if (d.ContainsKey("accion")) { try { Accion(d); } catch (Exception x) { Enviar(new { tipo = "mensaje", texto = x.Message }); } return; }
             if (d.ContainsKey("titulo")) { Title = (string)d["titulo"]; }
-            if (d.ContainsKey("oscuro")) { Tema((bool)d["oscuro"]); File.WriteAllText(archivoTema, (bool)d["oscuro"] ? "oscuro" : "claro"); }
+            if (d.ContainsKey("oscuro")) { var k = (Dictionary<string, object>)d["colores"]; colorFondo = (string)k["fondo"]; colorPanel = (string)k["panel"]; Tema((bool)d["oscuro"]); File.WriteAllText(archivoTema, ((bool)d["oscuro"] ? "oscuro " : "claro ") + colorFondo + " " + colorPanel); }
         };
         c.Navigate(Inicio + extra);
     }

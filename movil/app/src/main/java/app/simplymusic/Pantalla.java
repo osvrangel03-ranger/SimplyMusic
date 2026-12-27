@@ -20,7 +20,7 @@ public class Pantalla extends Activity {
     private GeckoView vista; private FrameLayout marco; private Motor motor;
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); motor = Motor.yo; motor.pantalla = this; boolean primera = motor.sesion == null; motor.arrancar();
+        super.onCreate(b); motor = Motor.yo; motor.pantalla = this; boolean primera = motor.sesion == null; if (b == null) motor.seguir(getIntent().getStringExtra("tocar")); motor.arrancar();
         marco = new FrameLayout(this); vista = new GeckoView(this); marco.addView(vista); setContentView(marco);
         getWindow().setStatusBarColor(Color.TRANSPARENT); getWindow().setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -29,10 +29,10 @@ public class Pantalla extends Activity {
             marco.setOnApplyWindowInsetsListener((v, i) -> { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsets.CONSUMED; });
         }
         if (primera) vista.coverUntilFirstPaint(motor.oscuro ? Color.BLACK : Color.WHITE); // solo aquí: después dejaría la pantalla tapada
-        vista.setSession(motor.sesion); colores();
+        vista.setSession(motor.sesion); colores(); if (Motor.TV) vista.requestFocus();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, motor::atras);
-            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
+            if (!Motor.TV && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
         }
     }
 
@@ -40,10 +40,25 @@ public class Pantalla extends Activity {
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); colores(); }
     @Override protected void onDestroy() { if (motor.pantalla == this) motor.pantalla = null; vista.releaseSession(); if (isFinishing()) motor.detener(); super.onDestroy(); } // si solo Android la recicla, la música sigue
 
+    // Arriba queda la barra de estado y abajo la de gestos: cada una toma el color de lo que tiene junto.
     void colores() {
-        int f = motor.oscuro ? Color.BLACK : Color.WHITE; marco.setBackgroundColor(f); View d = getWindow().getDecorView();
+        int[] k = motor.coloresHoy(); int f = k[0]; marco.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[] { f, f, k[1], k[1] })); View d = getWindow().getDecorView();
         int claras = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR, u = d.getSystemUiVisibility(); d.setSystemUiVisibility(motor.oscuro ? u & ~claras : u | claras);
-        if (Build.VERSION.SDK_INT < 30) { getWindow().setStatusBarColor(f); getWindow().setNavigationBarColor(f); }
+        if (Build.VERSION.SDK_INT < 30) { getWindow().setStatusBarColor(f); getWindow().setNavigationBarColor(k[1]); }
+    }
+
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); motor.seguir(i.getStringExtra("tocar")); }
+
+    // --- Televisión
+    void teclado() { vista.requestFocus(); getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(vista, 0); }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (!Motor.TV) return super.dispatchKeyEvent(e); String o = null;
+        switch (e.getKeyCode()) { case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: o = "alternar"; break; case KeyEvent.KEYCODE_MEDIA_PLAY: o = "tocar"; break; case KeyEvent.KEYCODE_MEDIA_PAUSE: case KeyEvent.KEYCODE_MEDIA_STOP: o = "pausa"; break; case KeyEvent.KEYCODE_MEDIA_NEXT: o = "sig"; break; case KeyEvent.KEYCODE_MEDIA_PREVIOUS: o = "ant"; break; }
+        if (o != null) { if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) motor.orden(o); return true; }
+        // En la pantalla de Google no está nuestra interfaz: las flechas pasan de un campo a otro, como la tecla Tab.
+        if (!motor.enNuestra) { int c = e.getKeyCode(); boolean baja = c == KeyEvent.KEYCODE_DPAD_DOWN || c == KeyEvent.KEYCODE_DPAD_RIGHT, sube = c == KeyEvent.KEYCODE_DPAD_UP || c == KeyEvent.KEYCODE_DPAD_LEFT;
+            if (baja || sube) return super.dispatchKeyEvent(new KeyEvent(e.getDownTime(), e.getEventTime(), e.getAction(), KeyEvent.KEYCODE_TAB, e.getRepeatCount(), sube ? KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON : 0)); }
+        return super.dispatchKeyEvent(e);
     }
 
     /** Para ver también la música bajada antes de reinstalar la app. */
@@ -56,9 +71,9 @@ public class Pantalla extends Activity {
     @Override public void onRequestPermissionsResult(int cual, String[] p, int[] r) { if (cual == 2) motor.descargas.revisar(); }
 
     void abrirCarpeta() {
-        Uri u = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Music/SimplyMusic");
+        Uri u = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Music/" + getString(R.string.nombre));
         try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, DocumentsContract.Document.MIME_TYPE_DIR).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
-        catch (RuntimeException e) { Toast.makeText(this, "Ábrela desde Mis archivos: Música, SimplyMusic", Toast.LENGTH_LONG).show(); }
+        catch (RuntimeException e) { Toast.makeText(this, "Ábrela desde Mis archivos: Música, " + getString(R.string.nombre), Toast.LENGTH_LONG).show(); }
     }
     /** Al cambiar de modo se muestra la sesión nueva del navegador. */
     void ponerSesion() { vista.releaseSession(); vista.coverUntilFirstPaint(motor.oscuro ? Color.BLACK : Color.WHITE); vista.setSession(motor.sesion); }

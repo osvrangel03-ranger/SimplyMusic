@@ -29,7 +29,7 @@ class Descargas {
 
     Descargas(Context ctx, Avisar avisar) {
         this.ctx = ctx; this.avisar = avisar;
-        carpeta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), "SimplyMusic");
+        carpeta = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), ctx.getString(R.string.nombre));
         caratulas = new File(ctx.getFilesDir(), "caratulas"); caratulas.mkdirs(); temp = new File(ctx.getCacheDir(), "bajando"); archivoReg = new File(ctx.getFilesDir(), "registro.json");
         turno.execute(() -> {
             try { reg = new JSONObject(new String(Files.readAllBytes(archivoReg.toPath()), StandardCharsets.UTF_8)); } catch (IOException | JSONException e) { reg = new JSONObject(); if (archivoReg.exists()) archivoReg.renameTo(new File(archivoReg + ".danado")); }
@@ -47,6 +47,10 @@ class Descargas {
         Files.move(t.toPath(), archivoReg.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
+    // Para transmitir: el archivo de una canción y su carátula.
+    File archivo(String id) { String[] fs = carpeta.list((d, n) -> n.endsWith(" [" + id + "].m4a")); return fs == null || fs.length == 0 ? null : new File(carpeta, fs[0]); }
+    File foto(String id) { return new File(caratulas, id + ".jpg"); }
+
     void revisar() { en(this::revisarYa); }
     private void revisarYa() throws JSONException {
         archivos = new LinkedHashMap<>(); String[] fs = carpeta.list(); JSONObject cs = parte("canciones"), salen = new JSONObject();
@@ -59,7 +63,7 @@ class Descargas {
             salen.put(a.getKey(), new JSONObject().put("titulo", c.optString("titulo")).put("artista", c.optString("artista")).put("dura", c.optString("dura")).put("archivo", a.getValue()).put("caratula", new File(caratulas, a.getKey() + ".jpg").exists()));
         }
         // Copia: el mensaje viaja a otro hilo mientras el registro puede cambiar.
-        avisar.enviar(new JSONObject().put("tipo", "registro").put("base", base).put("carpeta", "Música/SimplyMusic en tu teléfono").put("canciones", salen)
+        avisar.enviar(new JSONObject().put("tipo", "registro").put("base", base).put("carpeta", "Música/" + ctx.getString(R.string.nombre) + " en tu teléfono").put("canciones", salen)
             .put("playlists", new JSONObject(parte("playlists").toString())).put("fallas", new JSONObject(parte("fallas").toString())));
     }
 

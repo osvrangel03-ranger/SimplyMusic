@@ -17,11 +17,11 @@ import org.mozilla.geckoview.*;
 
 /** Vive mientras haya música: aquí están la página, la extensión, las descargas y los controles del sistema. */
 public class Motor extends Application implements Descargas.Avisar {
-    static final String INICIO = "https://music.youtube.com/", CANAL = "musica", CERRAR = "app.simplymusic.CERRAR";
+    static final String INICIO = "https://music.youtube.com/", CANAL = "musica", CERRAR = "app.simplymusic.CERRAR"; static final boolean TV = BuildConfig.FLAVOR.equals("tv");
     static Motor yo;
     final Handler hilo = new Handler(Looper.getMainLooper());
     GeckoSession sesion; Pantalla pantalla; Descargas descargas; private ServidorLocal servidor; private GeckoRuntime runtime; private WebExtension extension; private WebExtension.Port puerto;
-    boolean puedeVolver, enNuestra, sonando, descargando, oscuro, cerrado; String textoDescarga = "", titulo = "", artista = ""; Bitmap caratula;
+    boolean puedeVolver, enNuestra, sonando, descargando, oscuro, cerrado; String textoDescarga = "", titulo = "", artista = ""; Bitmap caratula; String idActual = ""; private String pedida, fotoCast = ""; private Transmitir transmitir;
     android.media.session.MediaSession controles; private org.mozilla.geckoview.MediaSession pagina;
     private double dura, seg; private long segCuando; private boolean pausadoPorOtro; private int vueltaFoto;
     private AudioManager audio; private AudioFocusRequest foco; private PowerManager.WakeLock despierto;
@@ -33,14 +33,14 @@ public class Motor extends Application implements Descargas.Avisar {
         NotificationChannel c = new NotificationChannel(CANAL, "Música y descargas", NotificationManager.IMPORTANCE_LOW); getSystemService(NotificationManager.class).createNotificationChannel(c);
         audio = getSystemService(AudioManager.class);
         despierto = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SimplyMusic:musica"); despierto.setReferenceCounted(false);
-        registerReceiver(new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { if (pagina != null && sonando) pagina.pause(); } }, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); // se desconectaron los audífonos
+        registerReceiver(new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { if (pagina != null && sonando && !enCast()) pagina.pause(); } }, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)); // se desconectaron los audífonos
         BroadcastReceiver cerrar = new BroadcastReceiver() { @Override public void onReceive(Context x, Intent i) { detener(); } }; IntentFilter cual = new IntentFilter(CERRAR);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(cerrar, cual, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(cerrar, cual);
-        controles = new android.media.session.MediaSession(this, "SimplyMusic");
+        controles = new android.media.session.MediaSession(this, "SimplyMusic"); transmitir = new Transmitir(this);
         controles.setCallback(new android.media.session.MediaSession.Callback() {
             @Override public void onPlay() { orden("tocar"); } @Override public void onPause() { orden("pausa"); } @Override public void onStop() { detener(); } // al quitar la notificación
             @Override public void onSkipToNext() { orden("sig"); } @Override public void onSkipToPrevious() { orden("ant"); }
-            @Override public void onSeekTo(long ms) { if (pagina != null) pagina.seekTo(ms / 1000.0, false); }
+            @Override public void onSeekTo(long ms) { if (!transmitir.irA(ms / 1000.0) && pagina != null) pagina.seekTo(ms / 1000.0, false); }
         }, hilo);
     }
 
@@ -63,12 +63,12 @@ public class Motor extends Application implements Descargas.Avisar {
     // --- Modos: "yt", "simply" o vacío si todavía no se elige. Cada uno tiene su propio espacio en el navegador:
     // el de Simply nunca ve la sesión de Google, y la de YT se queda guardada en el suyo.
     private String modo() { return getSharedPreferences("ajustes", 0).getString("modo", ""); }
-    private String inicio(boolean entrar) { return INICIO + "#smmodo=" + modo() + "&smtema=" + tema() + (entrar ? "&smentrar=1" : ""); }
+    private String inicio(boolean entrar) { return INICIO + "#smmodo=" + modo() + "&smtema=" + tema() + "&smcolor=" + color() + (pedida == null ? "" : "&smtocar=" + pedida) + (entrar ? "&smentrar=1" : ""); }
     private void cambiarModo(String nuevo, boolean cerrar) {
         if (!nuevo.equals("yt") && !nuevo.equals("simply")) return;
         Runnable sigue = () -> {
             getSharedPreferences("ajustes", 0).edit().putString("modo", nuevo).commit();
-            GeckoSession antes = sesion; antes.setMediaSessionDelegate(null); if (pagina != null) pagina.pause(); if (foco != null) audio.abandonAudioFocusRequest(foco);
+            transmitir.detener(); GeckoSession antes = sesion; antes.setMediaSessionDelegate(null); if (pagina != null) pagina.pause(); if (foco != null) audio.abandonAudioFocusRequest(foco);
             pagina = null; puerto = null; sonando = false; puedeVolver = false; pausadoPorOtro = false; titulo = ""; artista = ""; caratula = null; vueltaFoto++; dura = 0; seg = 0;
             sesion = nuevaSesion(); conectar(sesion); if (pantalla != null) pantalla.ponerSesion(); antes.close(); sesion.loadUri(inicio(nuevo.equals("yt"))); cambio();
         };
@@ -121,13 +121,19 @@ public class Motor extends Application implements Descargas.Avisar {
     private void revivir() { sonando = false; puerto = null; pagina = null; sesion.open(runtime); sesion.setPriorityHint(GeckoSession.PRIORITY_HIGH); sesion.loadUri(inicio(false)); cambio(); }
     private boolean nuestra(String url) { return url != null && (url.startsWith(INICIO) || (servidor != null && url.startsWith(servidor.base()))); }
     private String tema() { return getSharedPreferences("ajustes", 0).getString("tema", "sistema"); }
-    private void irLocal() { if (servidor != null) sesion.loadUri(servidor.base() + "local.html?tema=" + tema() + "&modo=" + modo()); }
+    private String color() { return getSharedPreferences("ajustes", 0).getString("color", "neutro"); }
+    private void irLocal() { if (servidor != null) sesion.loadUri(servidor.base() + "local.html?tema=" + tema() + "&modo=" + modo() + "&color=" + color() + (pedida == null ? "" : "&tocar=" + pedida)); }
     private void afuera(String url) { if (url != null && url.startsWith("https://")) try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (ActivityNotFoundException e) { /* sin navegador */ } }
 
     private void accion(JSONObject d) throws JSONException {
-        if (d.has("oscuro")) { oscuro = d.getBoolean("oscuro"); if (pantalla != null) pantalla.colores(); }
+        if (d.has("oscuro")) { oscuro = d.getBoolean("oscuro"); guardarColores(d.optJSONObject("colores")); if (pantalla != null) pantalla.colores(); Widget.poner(this); }
+        if (d.has("titulo") && d.has("id") && !d.has("accion")) { idActual = d.getString("id"); Widget.poner(this); }
         switch (d.optString("accion")) {
-            case "registro": descargas.revisar(); biblioteca(); break;
+            case "registro": enviar(new JSONObject().put("tipo", "tema").put("tema", tema()).put("color", color())); descargas.revisar(); biblioteca(); transmitir.repetir(); break;
+            case "cast": transmitir.accion(d); break;
+            case "teclado": if (pantalla != null) pantalla.teclado(); break;
+            case "letra": { File f = archivoLetra(d.getString("id")); Object t = JSONObject.NULL; if (f.exists()) try { t = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); } catch (IOException e) { /* se busca otra vez */ } enviar(new JSONObject().put("tipo", "letra").put("id", d.getString("id")).put("texto", t)); break; }
+            case "guardarLetra": try { File f = archivoLetra(d.getString("id")); f.getParentFile().mkdirs(); Files.write(f.toPath(), d.getString("texto").getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { Log.w("SimplyMusic", "letra", e); } break;
             case "guardarBiblioteca": guardarBiblioteca(d.getString("texto")); break;
             case "exportar": if (pantalla != null) pantalla.exportar(d.getString("nombre"), d.getString("texto")); break;
             case "importar": if (pantalla != null) pantalla.importar(); break;
@@ -139,12 +145,40 @@ public class Motor extends Application implements Descargas.Avisar {
             case "soltar": descargas.soltar(d.getString("id")); break;
             case "eliminar": descargas.eliminar(d.getString("id")); break;
             case "cancelar": descargas.cancelar(); break;
-            case "tema": getSharedPreferences("ajustes", 0).edit().putString("tema", d.getString("tema")).apply(); break;
+            case "tema": getSharedPreferences("ajustes", 0).edit().putString("tema", d.getString("tema")).putString("color", d.optString("color", "neutro")).apply(); break;
             case "sinRed": irLocal(); break;
             case "reintentar": sesion.loadUri(inicio(false)); break;
             case "salir": if (pantalla != null) pantalla.moveTaskToBack(true); break;
             case "abrirCarpeta": if (pantalla != null) pantalla.abrirCarpeta(); break;
         }
+    }
+
+    // Letras de canciones descargadas, para verlas sin internet.
+    private File archivoLetra(String id) { if (!id.matches("[A-Za-z0-9_-]{11}")) throw new IllegalArgumentException("canción no válida"); return new File(new File(getFilesDir(), "letras"), id + ".json"); }
+
+    // --- Colores de la interfaz, para la ventana y el widget: fondo, panel, texto, suave, acento y sobre.
+    private static final String[] TONOS = { "fondo", "panel", "texto", "suave", "acento", "sobre" };
+    private void guardarColores(JSONObject c) { if (c == null) return; StringBuilder b = new StringBuilder(); for (String k : TONOS) b.append(c.optString(k)).append(' '); getSharedPreferences("ajustes", 0).edit().putString("colores", b.toString().trim()).apply(); }
+    String colores() { return getSharedPreferences("ajustes", 0).getString("colores", ""); }
+    int[] coloresHoy() { return leerColores(this); }
+    static int[] leerColores(Context c) {
+        String[] p = c.getSharedPreferences("ajustes", 0).getString("colores", "").split(" "); boolean noche = (c.getResources().getConfiguration().uiMode & 0x30) == 0x20; int[] r = new int[6];
+        try { for (int i = 0; i < 6; i++) r[i] = android.graphics.Color.parseColor(p[i]); return r; } catch (RuntimeException e) { return noche ? new int[] { 0xFF000000, 0xFF121212, 0xFFF2F2F2, 0xFFA6A6A6, 0xFFFFFFFF, 0xFF000000 } : new int[] { 0xFFFFFFFF, 0xFFF3F3F3, 0xFF111111, 0xFF5C5C5C, 0xFF111111, 0xFFFFFFFF }; }
+    }
+
+    // --- Chromecast: mientras se transmite, los controles del sistema muestran lo que suena en el aparato.
+    private boolean enCast() { return transmitir.activo(); }
+    void desdeCast(String t, String a, File foto, boolean suena, double s, double d) {
+        String k = String.valueOf(foto); if (!k.equals(fotoCast) || !t.equals(titulo)) { fotoCast = k; vueltaFoto++; caratula = foto != null && foto.isFile() ? android.graphics.BitmapFactory.decodeFile(foto.getPath()) : null; }
+        titulo = t; artista = a; sonando = suena; seg = s; dura = d; segCuando = SystemClock.elapsedRealtime(); cerrado = false; cambio();
+    }
+    void finCast() { fotoCast = ""; seg = ahora(); segCuando = SystemClock.elapsedRealtime(); sonando = false; cambio(); }
+
+    // --- Widget: ¿hay algo que obedezca? Si no, se abre la app con la última canción.
+    boolean puedeSonar() { return enCast() || (pagina != null && !titulo.isEmpty()); }
+    void seguir(String id) {
+        if (id == null || !id.matches("[A-Za-z0-9_-]{11}")) return; if (sesion == null) { pedida = id; return; }
+        try { enviar(new JSONObject().put("tipo", "seguir").put("id", id)); } catch (JSONException e) { /* no pasa con texto */ }
     }
 
     // --- Playlists y Me gusta de la app. Aquí solo se guarda el texto; la interfaz lo entiende.
@@ -173,13 +207,13 @@ public class Motor extends Application implements Descargas.Avisar {
     }
 
     void orden(String o) {
-        if (pagina == null) return; pausadoPorOtro = false;
+        if (transmitir.orden(o)) return; if (pagina == null) return; pausadoPorOtro = false;
         switch (o) { case "tocar": pagina.play(); break; case "pausa": pagina.pause(); break; case "alternar": if (sonando) pagina.pause(); else pagina.play(); break; case "sig": pagina.nextTrack(); break; case "ant": pagina.previousTrack(); break; }
     }
 
     /** Se quitó la notificación o se cerró la app: la música se detiene de verdad. Las descargas siguen. */
     void detener() {
-        cerrado = true; pausadoPorOtro = false; if (pagina != null) pagina.pause();
+        transmitir.detener(); cerrado = true; pausadoPorOtro = false; if (pagina != null) pagina.pause();
         if (enNuestra && puerto != null) try { puerto.postMessage(new JSONObject().put("tipo", "pausar")); } catch (JSONException | RuntimeException e) { /* ya se pausó arriba */ }
         if (foco != null) audio.abandonAudioFocusRequest(foco);
         cambio();
@@ -188,15 +222,15 @@ public class Motor extends Application implements Descargas.Avisar {
 
     private class Sonido implements org.mozilla.geckoview.MediaSession.Delegate {
         @Override public void onActivated(GeckoSession s, org.mozilla.geckoview.MediaSession m) { pagina = m; }
-        @Override public void onDeactivated(GeckoSession s, org.mozilla.geckoview.MediaSession m) { sonando = false; cambio(); }
+        @Override public void onDeactivated(GeckoSession s, org.mozilla.geckoview.MediaSession m) { if (enCast()) return; sonando = false; cambio(); }
         @Override public void onPlay(GeckoSession s, org.mozilla.geckoview.MediaSession m) {
-            pagina = m; seg = ahora(); segCuando = SystemClock.elapsedRealtime(); sonando = true; cerrado = false; pausadoPorOtro = false; if (!pedirFoco()) m.pause(); cambio();
+            pagina = m; pedida = null; if (enCast()) return; seg = ahora(); segCuando = SystemClock.elapsedRealtime(); sonando = true; cerrado = false; pausadoPorOtro = false; if (!pedirFoco()) m.pause(); cambio();
         }
-        @Override public void onPause(GeckoSession s, org.mozilla.geckoview.MediaSession m) { seg = ahora(); segCuando = SystemClock.elapsedRealtime(); sonando = false; cambio(); }
-        @Override public void onStop(GeckoSession s, org.mozilla.geckoview.MediaSession m) { sonando = false; cambio(); }
-        @Override public void onPositionState(GeckoSession s, org.mozilla.geckoview.MediaSession m, org.mozilla.geckoview.MediaSession.PositionState p) { boolean otra = Math.abs(dura - p.duration) > .5; dura = p.duration; seg = p.position; segCuando = SystemClock.elapsedRealtime(); if (otra) cambio(); else posicion(); }
+        @Override public void onPause(GeckoSession s, org.mozilla.geckoview.MediaSession m) { if (enCast()) return; seg = ahora(); segCuando = SystemClock.elapsedRealtime(); sonando = false; cambio(); }
+        @Override public void onStop(GeckoSession s, org.mozilla.geckoview.MediaSession m) { if (enCast()) return; sonando = false; cambio(); }
+        @Override public void onPositionState(GeckoSession s, org.mozilla.geckoview.MediaSession m, org.mozilla.geckoview.MediaSession.PositionState p) { if (enCast()) return; boolean otra = Math.abs(dura - p.duration) > .5; dura = p.duration; seg = p.position; segCuando = SystemClock.elapsedRealtime(); if (otra) cambio(); else posicion(); }
         @Override public void onMetadata(GeckoSession s, org.mozilla.geckoview.MediaSession m, org.mozilla.geckoview.MediaSession.Metadata d) {
-            pagina = m; titulo = d.title == null ? "" : d.title; artista = d.artist == null ? "" : d.artist; caratula = null; int v = ++vueltaFoto; cambio();
+            pagina = m; if (enCast()) return; titulo = d.title == null ? "" : d.title; artista = d.artist == null ? "" : d.artist; caratula = null; int v = ++vueltaFoto; cambio();
             if (d.artwork != null) d.artwork.getBitmap(512).accept(b -> { if (v == vueltaFoto && b != null) { caratula = b; cambio(); } }, e -> { });
         }
     }
@@ -227,6 +261,6 @@ public class Motor extends Application implements Descargas.Avisar {
         if (dura > 0 && !Double.isInfinite(dura)) m.putLong(MediaMetadata.METADATA_KEY_DURATION, (long) (dura * 1000)); if (caratula != null) m.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, caratula);
         controles.setMetadata(m.build()); controles.setActive(!titulo.isEmpty() && !cerrado);
         if (sonando || descargando) despierto.acquire(6 * 3600000L); else if (despierto.isHeld()) despierto.release();
-        Fondo.poner(this);
+        Fondo.poner(this); Widget.poner(this);
     }
 }

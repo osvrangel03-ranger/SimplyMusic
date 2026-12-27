@@ -13,7 +13,9 @@ own, with offline downloads. Documentation is in Spanish.*
   - **Modo YT:** con tu cuenta de Google. Muestra tus playlists, Me gusta y biblioteca de YouTube Music, y te deja modificarlos.
   - **Modo Simply:** sin cuenta. Tus playlists, Me gusta y biblioteca se guardan solo en tu dispositivo, y se pueden exportar e importar.
 - Deja presionada una canción o playlist (o usa clic derecho en la PC) para ver sus opciones: mix, fila, guardar, compartir y más.
-- Explora por género y muestra la letra cuando YouTube Music la tiene.
+- Explora por género y sigue la letra línea por línea, con [LRCLIB](https://lrclib.net). Si no está ahí, muestra la de YouTube Music.
+- Nueve colores para el tema claro u oscuro y siete temas glassy.
+- En Android: widget para la pantalla de inicio y Chromecast con tu música descargada. También hay una versión para Android TV, sin descargas ni Chromecast.
 - **Solo cambia tu cuenta cuando tú lo pides.** En Modo Simply, esas peticiones están bloqueadas. Suscripciones y subidas lo están siempre.
 - Descarga canciones y playlists a una carpeta normal, y no vuelve a bajar lo que ya está. En Windows, cada playlist tiene su propia carpeta.
 - Avisa cuando una playlist cambió y pregunta antes de bajar lo nuevo o quitar lo que ya no está.
@@ -49,12 +51,13 @@ El programa queda en `pc\app\SimplyMusic.exe`. La primera vez baja yt-dlp de su 
 powershell -ExecutionPolicy Bypass -File movil\armar.ps1
 ```
 
-Funciona en celulares de 64 bits (arm64) con Android 8 o más nuevo. Para usar tu propia firma, lee [AGENTS.md](AGENTS.md).
+Crea dos APK: el del celular (64 bits, Android 8 o más nuevo) y el de Android TV (32 y 64 bits, Android 8 o más nuevo). Para usar tu propia firma, lee [AGENTS.md](AGENTS.md).
 
 ## Privacidad
 
 No hay servidores propios, estadísticas ni registro. La sesión de Google se guarda solo en tu equipo, dentro del navegador
 integrado. El descargador recibe únicamente los identificadores de las canciones, nunca tu cuenta.
+Para buscar la letra se manda el título y el artista a LRCLIB. Al transmitir, el aparato pide las canciones directamente a tu teléfono por tu Wi-Fi.
 
 ## Aviso
 

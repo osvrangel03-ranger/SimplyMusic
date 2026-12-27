@@ -1,5 +1,6 @@
 ﻿# Compila con lo que ya trae Visual Studio. Solo descarga yt-dlp, si falta.
-param([string]$out = (Join-Path $PSScriptRoot 'app'))
+# -beta crea una app aparte, con sus propios datos y su propia carpeta de música, para no tocar la estable.
+param([switch]$beta, [string]$out = (Join-Path $PSScriptRoot $(if ($beta) { 'beta' } else { 'app' })))
 $ErrorActionPreference = 'Stop'
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
 $fx = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
@@ -17,7 +18,7 @@ if (-not (Test-Path $yt)) {
   Move-Item "$yt.nuevo" $yt
 }
 Copy-Item $yt $out -Force
-& "$vs\MSBuild\Current\Bin\Roslyn\csc.exe" /nologo /target:winexe /platform:x64 /optimize "/win32icon:$PSScriptRoot\icono.ico" /codepage:65001 "/out:$out\SimplyMusic.exe" "/lib:$fx,$fx\WPF" `
+& "$vs\MSBuild\Current\Bin\Roslyn\csc.exe" /nologo /target:winexe /platform:x64 /optimize "/win32icon:$PSScriptRoot\icono.ico" /codepage:65001 "/define:$(if ($beta) { 'BETA' } else { 'ESTABLE' })" "/out:$out\SimplyMusic.exe" "/lib:$fx,$fx\WPF" `
   /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:Microsoft.VisualBasic.dll /r:System.Drawing.dll `
   "/r:$out\Microsoft.Web.WebView2.Core.dll" "/r:$out\Microsoft.Web.WebView2.Wpf.dll" "$PSScriptRoot\SimplyMusic.cs" "$PSScriptRoot\Descargas.cs"
 if ($LASTEXITCODE) { throw 'No compiló' }

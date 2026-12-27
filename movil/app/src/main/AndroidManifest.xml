@@ -7,14 +7,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />
-    <!-- Permisos que piden las bibliotecas y esta app no usa. -->
-    <uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.CAMERA" tools:node="remove" />
-    <uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <!-- allowBackup=false: la sesión de Google no debe salir del teléfono en una copia de seguridad. -->
-    <application android:name=".Motor" android:label="SimplyMusic" android:icon="@mipmap/icono" android:theme="@style/Tema"
+    <application android:name=".Motor" android:label="@string/nombre" android:icon="@mipmap/icono" android:theme="@style/Tema"
         android:allowBackup="false" android:requestLegacyExternalStorage="true" android:networkSecurityConfig="@xml/red">
         <activity android:name=".Pantalla" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection|navigation">

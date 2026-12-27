@@ -1,5 +1,6 @@
 # Sesión de Google y programa compilado: nunca se suben
 pc/app/
+pc/beta/
 # Copia de la versión estable, solo en la PC del autor
 estable/
 datos/

@@ -1,7 +1,7 @@
 # SimplyMusic: estado y decisiones
 
 - **Estado:** en uso en Windows y en Android (Samsung S23) desde el 2026-12-25. Código abierto bajo GPL-3.0
-- **Versión estable:** 1.5 (etiqueta `v1.5-estable`). Las siguientes serán experimentales
+- **Versión estable:** 1.5 (etiqueta `v1.5-estable`). La 1.6 es **experimental** y vive aparte, en la rama `experimental`
 - **Para retomarlo:** empieza por [AGENTS.md](AGENTS.md). Ideas y cómo hacerlas: [SIGUIENTES.md](SIGUIENTES.md)
 - **Inicio:** 2026-12-25
 
@@ -66,7 +66,23 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - Las opciones de canción y playlist son las del menú de YouTube Music, sin "Ver créditos" ni "Denunciar". La lista lateral de la PC ya no lleva insignias.
 - **Probado:** los dos modos en la PC, con cuenta simulada para los cambios, y la interfaz celular en Firefox. **No probado:** cambios sobre una cuenta real y el cambio de modo en un celular.
 
+## Versión 1.6 (2026-12-26): experimental
+
+- El autor pidió juntos los cinco primeros puntos de las ideas y un APK para Android TV, solo para iniciar sesión y reproducir.
+- **Aparte de la 1.5:** Android `app.simplymusic.beta` y `app.simplymusic.tv`; Windows `pc/beta`. Otra sesión, otros datos y otra carpeta de música.
+- **Colores:** neutro y ocho más, con versión clara y oscura, y siete glassy, siempre oscuros. El degradado es fijo, sin desenfoque en vivo.
+- **Letra:** LRCLIB solo si coinciden título, artista y duración (2 s de margen). La de canciones descargadas se guarda para verla sin internet.
+- **Widget:** cinco diseños según la forma, de 2 × 2 en adelante. Con la app cerrada, reproducir la abre con la última canción.
+- **Chromecast (solo celular):** protocolo propio, sin bibliotecas de Google. Solo música descargada; el botón aparece si hay un aparato. No está en Windows.
+- **TV:** se maneja con el control remoto; dejar presionado OK abre las opciones.
+- **Probado:** en la PC, los dos modos (cuenta simulada), temas, letra con 6 canciones y sin internet; en Firefox, celular y TV con teclado; Chromecast contra un aparato simulado.
+- **No probado:** nada en un celular, una tele o un Chromecast reales. Por confirmar: que el Chromecast acepte los M4A tal como se descargan, y el inicio de sesión de Google con el control de la tele.
+
 ## Pendiente
+
+- [ ] 1.6: widget en el S23, en varios tamaños
+- [ ] 1.6: Chromecast real, con la pantalla apagada y al cortar el Wi-Fi
+- [ ] 1.6: Android TV real: inicio de sesión, teclado, control y memoria
 
 - [ ] 1.5: probar cada cambio en la cuenta real con una playlist de prueba (crear, agregar, quitar, cambiar nombre, eliminar y Me gusta)
 - [ ] 1.5: confirmar en el S23 el cambio de modo, dejar presionada una canción, compartir, exportar e importar
@@ -79,7 +95,6 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - [x] Android probado por el autor en su S23: abre, suena con la pantalla apagada y descarga playlists
 - [ ] Android sin confirmar: controles en la pantalla de bloqueo, modo avión y llamadas durante la música
 - [ ] Android 1.3: confirmar en el S23 que la música se detiene al quitar la notificación y al cerrar la app
-- [ ] Ideas para después, sin empezar: colores, letra sincronizada, widget, temas glassy y Chromecast. Ver [SIGUIENTES.md](SIGUIENTES.md)
 - [x] Descargador para usar sin internet
 
 ## Android (`movil/`)

@@ -21,6 +21,7 @@ salieron ideas, y aquí se resolvieron con código propio. Gracias a quienes las
 | [GeckoView](https://mozilla.github.io/geckoview/), de Mozilla | Motor en Android | MPL-2.0 |
 | [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), de Microsoft | Motor en Windows | Licencia de Microsoft |
 | [FFmpeg](https://ffmpeg.org/) y [Node.js](https://nodejs.org/) | Los usa yt-dlp en Windows; se instalan aparte | LGPL/GPL y MIT |
+| [LRCLIB](https://lrclib.net) | Letras sincronizadas | Servicio abierto |
 | [Material Icons](https://github.com/google/material-design-icons), de Google | Iconos de los botones | Apache-2.0 |
 
 ## Quién lo hizo

@@ -8,7 +8,7 @@
   const cuenta = { anunciosQuitados: 0, anunciosSaltados: 0, pausasEvitadas: 0 };
 
   // 0. Portada propia desde el primer instante: la página oficial nunca se ve cargar.
-  const oscuro = (t => t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches))(window.__tema);
+  const oscuro = /^glassy/.test(window.__color || '') || (t => t === 'oscuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches))(window.__tema);
   const hoja = new CSSStyleSheet();
   hoja.replaceSync(`html:not(.vista-oficial) { overflow: hidden !important; background: ${oscuro ? '#000' : '#fff'} !important; }
     html:not(.vista-oficial) body { background: transparent !important; }

@@ -8,11 +8,13 @@ estado, las decisiones y lo que falta. Las ideas para las próximas versiones es
 | Archivo | Qué hace |
 | --- | --- |
 | `pc/pagina.js` | Corre dentro de music.youtube.com antes que la página: portada, quita anuncios, manda órdenes al reproductor y emite `nuestro-estado` cada 500 ms |
-| `pc/interfaz.js` | **Toda la interfaz, de PC y de celular**, en un shadow DOM. El modo celular es `MOVIL` y su diseño, `CSS_MOVIL` |
+| `pc/interfaz.js` | **Toda la interfaz, de PC, celular y televisión**, en un shadow DOM. El modo celular es `MOVIL` y su diseño, `CSS_MOVIL`; el de televisión, `TV` y `CSS_TV`. Los colores están en `COLORES` y `GLASSY` |
 | `pc/SimplyMusic.cs` | Ventana de Windows, filtros de red y banco de pruebas |
 | `pc/Descargas.cs` | Carpeta, registro, fila de descargas y sincronización en Windows |
 | `movil/app/src/main/java/app/simplymusic/Motor.java` | Página, extensión, foco de audio y controles del sistema en Android |
 | `…/Fondo.java`, `…/Pantalla.java` | Servicio con notificación, y la pantalla con sus permisos |
+| `movil/app/src/celular/` | Solo celular: `Descargas.java`, `Widget.java`, `Cast.java` (protocolo de Chromecast, sin nada de Android) y `Transmitir.java` (busca aparatos y conecta Cast con la app) |
+| `movil/app/src/tv/` | Solo Android TV: banner y versiones vacías de esas clases, porque la tele no descarga ni transmite |
 | `…/Descargas.java` | Lo mismo que `Descargas.cs`. **Si cambias uno, cambia el otro**, salvo las carpetas por playlist, que solo existen en Windows |
 | `…/ServidorLocal.java` | Sirve la música y la página sin internet en 127.0.0.1, con una clave que cambia en cada arranque |
 | `movil/app/src/main/assets/ext/` | Extensión de GeckoView: `fondo.js` (bloqueos), `puente.js` e `inicio.js` (mensajes y modo celular) |
@@ -23,8 +25,9 @@ estado, las decisiones y lo que falta. Las ideas para las próximas versiones es
 ## Mensajes entre la interfaz y el programa
 
 La interfaz manda `{accion, …}`: `registro`, `bajar`, `sincronizar`, `soltar`, `eliminar`, `cancelar`, `tema`, `sinRed`,
-`reintentar`, `abrirCarpeta`, `guardarBiblioteca`, `exportar`, `importar`, `cerrarSesion`, `modo`, `compartir`, `cambiarCarpeta` (PC) y `salir` (Android).
-El programa contesta `{tipo, …}`: `registro`, `biblioteca`, `importado`, `avance`, `mensaje`, y en Android `atras` y `pausar`.
+`reintentar`, `abrirCarpeta`, `guardarBiblioteca`, `exportar`, `importar`, `cerrarSesion`, `modo`, `compartir`, `letra` y `guardarLetra`, `cambiarCarpeta` (PC),
+`salir` (Android), `cast` (celular, con `que`: `buscar`, `conectar`, `cargar`, `fila`, `tocar`, `pausa`, `sig`, `ant`, `ir`, `vol`, `soltar`) y `teclado` (TV). También manda sus colores ya resueltos, para la ventana y el widget.
+El programa contesta `{tipo, …}`: `registro`, `biblioteca`, `importado`, `avance`, `mensaje`, `tema` (manda el guardado por el programa), `letra`, y en Android `atras`, `pausar`, `seguir` (widget), `aparatos` y `cast`.
 
 ## Reglas que no se rompen
 
@@ -36,7 +39,8 @@ El programa contesta `{tipo, …}`: `registro`, `biblioteca`, `importado`, `avan
 5. La carátula grande solo se abre si se toca la barra. Nada de efectos que gasten recursos.
 6. **"Pausar" nunca debe alternar.** El sistema puede mandarlo cuando ya está en pausa.
 7. **Las playlists de la app son la única copia del usuario.** Si `biblioteca.json` no se puede leer, no se sobrescribe. Importar solo agrega.
-8. No copies código de otras apps sin conservar su licencia y su crédito.
+8. **`ServidorLocal` nunca sale de 127.0.0.1.** El que ve la red es el de `Cast.java`: existe solo mientras se transmite y entrega solo las canciones de la fila y sus carátulas.
+9. No copies código de otras apps sin conservar su licencia y su crédito.
 
 ## Modos
 
@@ -57,6 +61,13 @@ deja su resultado en `prueba.log` y una foto `prueba-N.png`. Dentro del guion, `
 La extensión de Android se puede probar en Firefox de escritorio con un perfil temporal, a 360 × 740.
 Ahí hay que apagar `network.lna.blocking`; en la app ese permiso lo concede `Motor.java`.
 
+Para Chromecast, `Cast.java` se compila y se prueba en la PC contra un aparato simulado: solo necesita `org.json` y `ServidorLocal.entregar`.
+
+## Versión experimental
+
+`pc\compilar.ps1 -beta` crea `pc/beta`, y `movil\armar.ps1` crea dos APK: `app.simplymusic.beta` (celular) y `app.simplymusic.tv`. Conviven con la 1.5 y usan otra carpeta de música.
+Al aprobar una versión del celular, quita `applicationIdSuffix` del sabor `celular` y el nombre "Beta" para que actualice a la estable.
+
 ## Firmar el APK
 
 Sin `movil/firma/`, el APK se firma con la llave de pruebas de Android. Para usar una propia, crea `movil/firma/simplymusic.jks`
@@ -71,4 +82,5 @@ la firma es la misma: guarda un respaldo privado de esa carpeta. En cada versió
 | Pantallas vacías o "No pude cargar esta pantalla" | YouTube cambió sus datos: `cancion`, `ficha` y `paginas` en `interfaz.js` |
 | Aparecen anuncios | `limpiar` en `pagina.js` y las listas de bloqueo |
 | Una playlist de la app no sigue en orden | `tocarPropia` en `interfaz.js`: usa la cola interna de la página (`CLEAR`, `ADD_ITEMS`, `SET_INDEX`) |
+| No aparece la letra sincronizada | `deLRCLIB` y `elegirLetra` en `interfaz.js`. Si LRCLIB falla, se usa la letra de YouTube Music |
 | No responden Siguiente o la cola | Selectores `ytmusic-player-bar` y `ytmusic-player-queue-item` |

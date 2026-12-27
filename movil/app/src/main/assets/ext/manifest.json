@@ -5,6 +5,6 @@
   "background": { "scripts": ["fondo.js"] },
   "content_scripts": [
     { "matches": ["https://music.youtube.com/*", "http://127.0.0.1/*"], "js": ["puente.js"], "run_at": "document_start" },
-    { "matches": ["https://music.youtube.com/*", "http://127.0.0.1/*"], "js": ["inicio.js", "pagina.js", "interfaz.js"], "run_at": "document_start", "world": "MAIN" }
+    { "matches": ["https://music.youtube.com/*", "http://127.0.0.1/*"], "js": ["aparato.js", "inicio.js", "pagina.js", "interfaz.js"], "run_at": "document_start", "world": "MAIN" }
   ]
 }
