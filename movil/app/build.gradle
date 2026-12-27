@@ -1,5 +1,5 @@
 plugins { id 'com.android.application' }
-def numero = 6
+def numero = 7, nombre = "1.6.1"
 def firma = new Properties(); def fFirma = rootProject.file('firma/firma.properties'); if (fFirma.exists()) fFirma.withInputStream { firma.load(it) }
 android {
     namespace = 'app.simplymusic'
@@ -7,7 +7,7 @@ android {
     buildToolsVersion = '37.0.0'
     defaultConfig {
         applicationId = 'app.simplymusic'; minSdk = 26; targetSdk = 36
-        versionCode = numero; versionName = "1.${numero}"
+        versionCode = numero; versionName = nombre
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { buildConfig = true }

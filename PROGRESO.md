@@ -72,7 +72,7 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - **Aparte de la 1.5:** Android `app.simplymusic.beta` y `app.simplymusic.tv`; Windows `pc/beta`. Otra sesión, otros datos y otra carpeta de música.
 - **Colores:** neutro y ocho más, con versión clara y oscura, y siete glassy, siempre oscuros. El degradado es fijo, sin desenfoque en vivo.
 - **Letra:** LRCLIB solo si coinciden título, artista y duración (2 s de margen). La de canciones descargadas se guarda para verla sin internet.
-- **Widget:** cinco diseños según la forma, de 2 × 2 en adelante. Con la app cerrada, reproducir la abre con la última canción.
+- **Widget:** ocho diseños según la forma, desde una fila (4 × 1 al ponerlo). La 1.6 pedía dos filas y al autor no le cabía; se corrigió en la 1.6.1. Con la app cerrada, reproducir la abre con la última canción.
 - **Chromecast (solo celular):** protocolo propio, sin bibliotecas de Google. Solo música descargada; el botón aparece si hay un aparato. No está en Windows.
 - **TV:** se maneja con el control remoto; dejar presionado OK abre las opciones.
 - **Probado:** en la PC, los dos modos (cuenta simulada), temas, letra con 6 canciones y sin internet; en Firefox, celular y TV con teclado; Chromecast contra un aparato simulado.
@@ -80,7 +80,8 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 
 ## Pendiente
 
-- [ ] 1.6: widget en el S23, en varios tamaños
+- [x] 1.6: colores y temas confirmados por el autor
+- [ ] 1.6.1: widget de una fila en el S23, y en varios tamaños
 - [ ] 1.6: Chromecast real, con la pantalla apagada y al cortar el Wi-Fi
 - [ ] 1.6: Android TV real: inicio de sesión, teclado, control y memoria
 

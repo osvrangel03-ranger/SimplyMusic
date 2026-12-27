@@ -72,7 +72,7 @@ Al aprobar una versión del celular, quita `applicationIdSuffix` del sabor `celu
 
 Sin `movil/firma/`, el APK se firma con la llave de pruebas de Android. Para usar una propia, crea `movil/firma/simplymusic.jks`
 con el alias `simplymusic` y `movil/firma/firma.properties` con la línea `clave=…`. Android solo actualiza una app instalada si
-la firma es la misma: guarda un respaldo privado de esa carpeta. En cada versión sube `numero` en `movil/app/build.gradle`.
+la firma es la misma: guarda un respaldo privado de esa carpeta. En cada versión sube `numero` y `nombre` en `movil/app/build.gradle`.
 
 ## Si algo deja de funcionar
 

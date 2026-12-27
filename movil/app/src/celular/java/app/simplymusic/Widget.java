@@ -14,7 +14,7 @@ import java.util.*;
 /** Reproductor para la pantalla de inicio. Hay un diseño por forma, no uno estirado: así nunca queda cortado. */
 public class Widget extends AppWidgetProvider {
     // Desde qué tamaño (en dp) se usa cada diseño, del más chico al más grande.
-    private static final int[][] TAMANOS = { { 110, 100, R.layout.widget_chico }, { 200, 100, R.layout.widget_ancho }, { 300, 116, R.layout.widget_fila }, { 110, 210, R.layout.widget_alto }, { 250, 260, R.layout.widget_grande } };
+    private static final int[][] TAMANOS = { { 110, 40, R.layout.widget_mini }, { 190, 40, R.layout.widget_media }, { 280, 40, R.layout.widget_barra }, { 110, 100, R.layout.widget_chico }, { 200, 100, R.layout.widget_ancho }, { 300, 116, R.layout.widget_fila }, { 110, 210, R.layout.widget_alto }, { 250, 260, R.layout.widget_grande } };
     private static String ultimo = "";
 
     /** Se llama con cada cambio de la música; solo redibuja si cambió algo que se ve. */
@@ -42,12 +42,12 @@ public class Widget extends AppWidgetProvider {
     private static void pintar(Context c, AppWidgetManager a, int[] ids) {
         Bitmap f = BitmapFactory.decodeFile(foto(c).getPath()), r = redonda(f);
         if (Build.VERSION.SDK_INT >= 31) { Map<SizeF, RemoteViews> v = new LinkedHashMap<>(); for (int[] t : TAMANOS) v.put(new SizeF(t[0], t[1]), vista(c, t[2], f, r)); a.updateAppWidget(ids, new RemoteViews(v)); return; }
-        for (int id : ids) { Bundle o = a.getAppWidgetOptions(id); int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 270), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110), cual = TAMANOS[0][2]; for (int[] t : TAMANOS) if (w >= t[0] && h >= t[1]) cual = t[2]; a.updateAppWidget(id, vista(c, cual, f, r)); }
+        for (int id : ids) { Bundle o = a.getAppWidgetOptions(id); int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 270), h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 40), cual = TAMANOS[0][2]; for (int[] t : TAMANOS) if (w >= t[0] && h >= t[1]) cual = t[2]; a.updateAppWidget(id, vista(c, cual, f, r)); }
     }
 
     private static RemoteViews vista(Context c, int diseno, Bitmap f, Bitmap r) {
         Motor m = Motor.yo; SharedPreferences p = c.getSharedPreferences("widget", 0); RemoteViews v = new RemoteViews(c.getPackageName(), diseno); String t = p.getString("titulo", ""); boolean hay = !t.isEmpty(), suena = m != null && m.sonando && !m.cerrado, encima = diseno == R.layout.widget_chico || diseno == R.layout.widget_ancho;
-        v.setTextViewText(R.id.w_titulo, hay ? t : "SimplyMusic"); if (!encima) v.setTextViewText(R.id.w_artista, hay ? p.getString("artista", "") : "Toca para elegir música");
+        v.setTextViewText(R.id.w_titulo, hay ? t : "SimplyMusic"); if (!encima) v.setTextViewText(R.id.w_artista, hay ? p.getString("artista", "") : diseno == R.layout.widget_fila || diseno == R.layout.widget_grande ? "Toca para elegir música" : "Elige música");
         if (f != null && hay) { v.setImageViewBitmap(R.id.w_foto, encima ? f : r); v.setViewVisibility(R.id.w_foto, View.VISIBLE); v.setViewVisibility(R.id.w_nota, View.GONE); } else { v.setViewVisibility(R.id.w_foto, encima ? View.GONE : View.INVISIBLE); v.setViewVisibility(R.id.w_nota, View.VISIBLE); }
         int[] k = m == null ? Motor.leerColores(c) : m.coloresHoy(); boolean sobreFoto = encima && f != null && hay; int texto = sobreFoto ? Color.WHITE : k[2], acento = sobreFoto ? Color.WHITE : k[4], sobre = sobreFoto ? Color.BLACK : k[5];
         v.setInt(R.id.w_fondo, "setColorFilter", k[encima ? 0 : 1]); v.setTextColor(R.id.w_titulo, texto); v.setInt(R.id.w_nota, "setColorFilter", k[3]); if (encima) v.setViewVisibility(R.id.w_sombra, sobreFoto ? View.VISIBLE : View.GONE); else v.setTextColor(R.id.w_artista, k[3]);
