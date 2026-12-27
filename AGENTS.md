@@ -65,8 +65,11 @@ Para Chromecast, `Cast.java` se compila y se prueba en la PC contra un aparato s
 
 ## Versión experimental
 
-`pc\compilar.ps1 -beta` crea `pc/beta`, y `movil\armar.ps1` crea dos APK: `app.simplymusic.beta` (celular) y `app.simplymusic.tv`. Conviven con la 1.5 y usan otra carpeta de música.
-Al aprobar una versión del celular, quita `applicationIdSuffix` del sabor `celular` y el nombre "Beta" para que actualice a la estable.
+La estable es la 1.6.1: `pc/app` en Windows, `app.simplymusic` en el celular y `app.simplymusic.tv` en la tele. Para probar algo nuevo sin tocarla:
+
+- **Windows:** `pc\compilar.ps1 -beta` crea `pc/beta`, con otra sesión y otra carpeta de música.
+- **Celular:** en la rama `experimental`, agrega `applicationIdSuffix = '.beta'` al sabor `celular` y pon "SimplyMusic Beta" en `movil/app/src/celular/res/values/nombre.xml`.
+  Quita las dos cosas cuando el autor apruebe la versión, para que actualice a la estable.
 
 ## Firmar el APK
 

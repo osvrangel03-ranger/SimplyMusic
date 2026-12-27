@@ -11,10 +11,10 @@ android {
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     buildFeatures { buildConfig = true }
-    // La versión experimental vive aparte de la estable (app.simplymusic). La de TV no descarga ni transmite, y sirve en teles de 32 y 64 bits.
+    // Celular: app.simplymusic. TV: app.simplymusic.tv, que no descarga ni transmite, y sirve en teles de 32 y 64 bits.
     flavorDimensions = ['aparato']
     productFlavors {
-        celular { dimension = 'aparato'; applicationIdSuffix = '.beta'; ndk { abiFilters 'arm64-v8a' } }
+        celular { dimension = 'aparato'; ndk { abiFilters 'arm64-v8a' } }
         tv { dimension = 'aparato'; applicationIdSuffix = '.tv'; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
     }
     // El descargador ejecuta sus programas desde la carpeta de bibliotecas: tienen que quedar extraídos.

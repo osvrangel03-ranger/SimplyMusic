@@ -11,4 +11,4 @@ $tareas = @(':app:assembleCelularRelease'); if (-not $celular) { $tareas += ':ap
 Push-Location $PSScriptRoot; try { & $gradle --console=plain -q @tareas; $ok = $LASTEXITCODE -eq 0 } finally { Pop-Location }
 if (-not $ok) { throw 'No se pudo armar el APK' }
 $n = [regex]::Match((Get-Content "$PSScriptRoot\app\build.gradle" -Raw), 'nombre = "([\d.]+)"').Groups[1].Value
-foreach ($x in @(@('celular', "SimplyMusic-Beta-$n.apk"), @('tv', "SimplyMusic-TV-$n.apk"))) { if ($celular -and $x[0] -eq 'tv') { continue } Copy-Item "$PSScriptRoot\app\build\outputs\apk\$($x[0])\release\app-$($x[0])-release.apk" "$PSScriptRoot\$($x[1])" -Force; "Listo: $PSScriptRoot\$($x[1])" }
+foreach ($x in @(@('celular', "SimplyMusic-$n.apk"), @('tv', "SimplyMusic-TV-$n.apk"))) { if ($celular -and $x[0] -eq 'tv') { continue } Copy-Item "$PSScriptRoot\app\build\outputs\apk\$($x[0])\release\app-$($x[0])-release.apk" "$PSScriptRoot\$($x[1])" -Force; "Listo: $PSScriptRoot\$($x[1])" }
