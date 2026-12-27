@@ -50,7 +50,7 @@ class SimplyMusic : Window
         if (i >= 0) { salida = args[i + 1]; guion = args[i + 2]; }
         perfil = salida != null ? salida + "-perfil" : Path.Combine(Carpeta, "datos"); archivoTema = Path.Combine(perfil, "tema.txt");
         archivoAjustes = Path.Combine(perfil, "ajustes.json"); archivoBiblioteca = Path.Combine(perfil, "biblioteca.json"); sinRed = args.Contains("--sin-internet");
-        if (File.Exists(archivoAjustes)) try { ajustes = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(archivoAjustes)); } catch (Exception) { }
+        if (File.Exists(archivoAjustes)) try { ajustes = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(archivoAjustes)) ?? ajustes; } catch (Exception) { }
         Title = Nombre; Width = 1180; Height = 760; MinWidth = 760; MinHeight = 480;
         Content = web; { var t = File.Exists(archivoTema) ? File.ReadAllText(archivoTema).Split(' ') : new[] { "oscuro" }; if (t.Length > 2) { colorFondo = t[1]; colorPanel = t[2]; } Tema(t[0] != "claro"); }
 

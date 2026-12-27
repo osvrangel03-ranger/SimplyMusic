@@ -20,7 +20,7 @@ public class Widget extends AppWidgetProvider {
     /** Se llama con cada cambio de la música; solo redibuja si cambió algo que se ve. */
     static void poner(Motor m) {
         SharedPreferences p = m.getSharedPreferences("widget", 0); boolean hay = !m.titulo.isEmpty();
-        String clave = m.titulo + "\n" + m.artista + "\n" + (m.sonando && !m.cerrado) + "\n" + System.identityHashCode(m.caratula) + "\n" + m.colores(); if (clave.equals(ultimo)) return; ultimo = clave;
+        String clave = m.idActual + "\n" + m.titulo + "\n" + m.artista + "\n" + (m.sonando && !m.cerrado) + "\n" + System.identityHashCode(m.caratula) + "\n" + m.colores(); if (clave.equals(ultimo)) return; ultimo = clave;
         if (hay) { // se recuerda para cuando la app esté cerrada
             p.edit().putString("titulo", m.titulo).putString("artista", m.artista).putString("id", m.idActual).apply(); File f = foto(m);
             if (m.caratula != null) { Bitmap b = cuadrada(m.caratula); try (OutputStream o = new FileOutputStream(f)) { b.compress(Bitmap.CompressFormat.JPEG, 88, o); } catch (IOException e) { /* se queda sin imagen */ } } else f.delete();

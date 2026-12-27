@@ -29,6 +29,11 @@
   const poner = () => { if (document.documentElement) document.documentElement.append(portada); else setTimeout(poner, 0); };
   poner();
   window.quitarPortada = () => portada.remove();
+  // La página usa el espacio y varias letras como atajos y se los quitaba al buscador. Con nuestra interfaz a la vista, las teclas son solo nuestras.
+  for (const t of ['keydown', 'keypress', 'keyup']) window.addEventListener(t, e => {
+    if (!window.nuestro?.raiz || (document.documentElement.classList.contains('vista-oficial') && e.target?.id !== 'nuestra-interfaz')) return;
+    e.stopImmediatePropagation(); window.nuestro.tecla(e);
+  }, true);
   if (LOCAL) return; // sin internet no hay página oficial que limpiar
   // Si nuestra interfaz no llega a cargar, se muestra la página oficial en vez de dejarte sin música.
   setTimeout(() => { if (!window.nuestro?.raiz) { portada.remove(); document.documentElement.classList.add('vista-oficial'); hoja.insertRule('ytmusic-app { margin-left: 0 !important; width: 100% !important; }'); } }, 20000);

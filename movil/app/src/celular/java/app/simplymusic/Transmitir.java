@@ -66,20 +66,21 @@ class Transmitir implements Cast.Oyente {
     private void avisarAparatos() { try { JSONArray l = new JSONArray(); for (JSONObject a : aparatos.values()) l.put(new JSONObject().put("id", a.get("id")).put("nombre", a.get("nombre"))); motor.enviar(new JSONObject().put("tipo", "aparatos").put("lista", l)); } catch (JSONException e) { /* no pasa con texto */ } }
 
     /** La página se volvió a cargar: se le cuenta qué está sonando y con qué fila. */
-    void repetir() { if (activo()) { conFila = true; cambio(); } }
+    void repetir() { if (activo()) { conFila = true; cambio(cast); } }
     private boolean conFila;
 
     // --- Lo que cuenta el aparato (llega de otro hilo)
-    @Override public void cambio() { Cast c = cast; motor.hilo.post(() -> {
-        if (c != cast || c == null || !c.conectado) return; Cast.Cancion x = c.actual();
+    @Override public void cambio(Cast c) { motor.hilo.post(() -> {
+        if (c != cast || !c.conectado) return; Cast.Cancion x = c.actual();
         if (volumen == null) { wifi.acquire(); volumen = new VolumeProvider(VolumeProvider.VOLUME_CONTROL_ABSOLUTE, 20, (int) Math.round(c.vol * 20)) {
             @Override public void onSetVolumeTo(int v) { setCurrentVolume(v); if (cast != null) cast.volumen(v / 20.0); } @Override public void onAdjustVolume(int d) { onSetVolumeTo(Math.max(0, Math.min(20, getCurrentVolume() + d))); }
         }; motor.controles.setPlaybackToRemote(volumen); } else volumen.setCurrentVolume((int) Math.round(c.vol * 20)); // las teclas de volumen mueven el del aparato
         if (x != null && c.hay) motor.desdeCast(x.titulo, x.artista, motor.descargas.foto(x.id), c.jugando, c.ahora(), c.dura);
         try { JSONArray f = new JSONArray(); if (conFila) { conFila = false; for (Cast.Cancion y : c.fila) f.put(y.id); } motor.enviar(new JSONObject().put("tipo", "cast").put("fila", f).put("estado", "conectado").put("nombre", c.nombre).put("hay", c.hay).put("pos", c.pos).put("seg", c.ahora()).put("dura", c.dura).put("jugando", c.jugando).put("vol", c.vol)); } catch (JSONException e) { Log.w("SimplyMusic", "cast", e); }
     }); }
-    @Override public void fin(String motivo) { Cast c = cast; motor.hilo.post(() -> {
-        if (c != cast) return; cast = null; if (wifi.isHeld()) wifi.release(); if (volumen != null) { volumen = null; motor.controles.setPlaybackToLocal(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()); } motor.finCast();
+    @Override public void fin(Cast c, String motivo) { motor.hilo.post(() -> {
+        if (c != cast) return; // era de un aparato anterior: ya se está usando otro
+        cast = null; if (wifi.isHeld()) wifi.release(); if (volumen != null) { volumen = null; motor.controles.setPlaybackToLocal(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build()); } motor.finCast();
         try { motor.enviar(new JSONObject().put("tipo", "cast").put("estado", "suelto").put("motivo", motivo == null ? "" : motivo)); } catch (JSONException e) { /* no pasa con texto */ }
     }); }
 }

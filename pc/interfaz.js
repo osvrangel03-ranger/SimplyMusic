@@ -148,10 +148,10 @@
   const alPresionar = (b, f) => {
     let t, x, y, hecho = false; const soltar = () => clearTimeout(t);
     b.addEventListener('pointerdown', e => { hecho = false; soltar(); if (e.button) return; x = e.clientX; y = e.clientY; t = setTimeout(() => { hecho = true; f(); }, 550); });
-    b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) soltar(); }); b.addEventListener('keydown', () => { hecho = false; });
+    b.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) soltar(); });
     for (const n of ['pointerup', 'pointercancel', 'pointerleave', 'dragstart']) b.addEventListener(n, soltar);
     b.addEventListener('contextmenu', e => { e.preventDefault(); soltar(); if (!hecho) { hecho = MOVIL; f(); } });
-    b.addEventListener('click', e => { if (hecho) { hecho = false; e.stopImmediatePropagation(); } }, true); return b;
+    b.addEventListener('click', e => { if (hecho) { hecho = false; if (e.detail) e.stopImmediatePropagation(); } }, true); return b;
   };
   const insignia = deYT => { const e = el('span', 'insignia', deYT ? 'YT' : icono('telefono')); e.title = deYT ? 'De tu cuenta de YouTube Music' : 'Guardada en la app'; return e; };
   const burbujas = (cuales, activa, elegir) => {
@@ -225,13 +225,15 @@
   const modoOficial = v => { app.classList.toggle('oficial', v); document.documentElement.classList.toggle('vista-oficial', v); };
   let raizVista = null; // a dónde regresa el botón Atrás del celular desde una playlist
   let ultima = null; // la vista en línea que se ve, para recargarla cuando vuelva el internet
+  let caida = false, sola = false; // caida: se ve "Sin acceso a internet". sola: la pantalla se actualiza por su cuenta, así que no cierra la carátula.
+  const alFondo = f => { sola = true; try { return f(); } finally { sola = false; } };
   const sinInternet = (clave, ver) => {
-    abrirVista(clave); ultima = ver;
+    abrirVista(clave); ultima = ver; caida = true;
     vacio('nube', 'Sin acceso a internet', TV ? 'Revisa la conexión de tu televisión.' : 'Tu música descargada sigue disponible en Local.');
     centro.lastChild.append(el('div', 'botones', TV ? null : boton('lleno', () => verLocal(), icono('bajada'), 'Ir a Local'), boton('tonal', () => LOCAL ? pedirApp('reintentar') : ver(), 'Reintentar')));
   };
   const conBurbujas = (...h) => centro.replaceChildren(...[centro.querySelector('.burbujas')].filter(Boolean), ...h.filter(Boolean));
-  const abrirVista = (clave, arriba) => { ultima = null; modoOficial(false); grande(false); marcar(clave); centro.replaceChildren(...[arriba, el('p', 'suave', 'Cargando…')].filter(Boolean)); centro.scrollTop = 0; return ++actual; };
+  const abrirVista = (clave, arriba) => { ultima = null; caida = false; modoOficial(false); if (!sola) grande(false); marcar(clave); centro.replaceChildren(...[arriba, el('p', 'suave', 'Cargando…')].filter(Boolean)); centro.scrollTop = 0; return ++actual; };
   const vacio = (n, titulo, detalle) => conBurbujas(el('div', 'vacio', icono(n), el('h1', '', titulo), el('p', 'suave', detalle)));
   // Windows a veces dice que hay red cuando no la hay; esto lo comprueba de verdad.
   const hayRed = () => fetch('/generate_204', { cache: 'no-store', signal: AbortSignal.timeout(6000) }).then(() => true, () => false);
@@ -377,7 +379,7 @@
   function verPropia(id, clave = id, arriba) {
     if (sinRed()) return sinInternet(clave, () => verPropia(id, clave, arriba));
     const l = propia(id); if (!l) return verBiblioteca();
-    abrirVista(clave, arriba); ultima = repintarPropia = () => { const alto = centro.scrollTop; verPropia(id, clave, arriba); centro.scrollTop = alto; };
+    abrirVista(clave, arriba); ultima = repintarPropia = () => { const alto = centro.scrollTop; alFondo(() => verPropia(id, clave, arriba)); centro.scrollTop = alto; };
     const cs = l.canciones, p = { id, titulo: l.titulo }, acciones = el('div', 'botones'), caja = el('div', 'propia'); caja.dataset.id = id;
     if (cs.length) { const b = el('span', 'descarga'); b.pintar = () => b.replaceChildren(botonDescarga(p, cs)); b.pintar(); acciones.append(boton('lleno', () => tocarPropia(cs, 0), icono('tocar'), 'Reproducir'), b); }
     acciones.append(boton('tonal', () => opcionesLista(p), icono('puntos'), 'Opciones'));
@@ -395,7 +397,7 @@
   const opcion = (n, nombre, f, detalle) => { const b = boton('opcion', f ? () => { cerrarHoja(); f(); } : null, icono(n), el('div', '', el('div', '', nombre), detalle ? el('div', 'suave', detalle) : null)); b.disabled = !f; return b; };
   const preguntarNombre = (titulo, valor, listo, nota) => {
     const e = el('input'); e.value = valor || ''; e.placeholder = 'Nombre de la playlist'; e.maxLength = 100; e.setAttribute('aria-label', 'Nombre de la playlist');
-    const ok = () => { const n = e.value.trim(); if (n) { cerrarHoja(); listo(n); } else e.focus(); }; e.onkeydown = x => { if (x.key === 'Enter') ok(); };
+    const ok = () => { const n = e.value.trim(); if (n) { cerrarHoja(); listo(n); } else e.focus(); }; e.alEnter = ok;
     abrirHoja([el('h2', '', titulo)], e, nota ? el('p', 'suave', nota) : null, el('div', 'botones', boton('tonal', cerrarHoja, 'Cancelar'), boton('lleno', ok, 'Guardar'))); e.focus();
   };
   // "que" puede traer canciones sueltas o una lista completa (playlist o álbum).
@@ -440,7 +442,7 @@
   const guardado = x => SIMPLY ? [...bib.canciones, ...bib.guardadas].some(y => y.id === x.id) : guardados.get(x.id) ?? !!delGrupo(x.menu, QUITAR);
   const guardar = (x, esCancion) => intentar(async () => {
     const ya = guardado(x), k = esCancion ? 'canciones' : 'guardadas', nota = ya ? 'Quitada de tu biblioteca.' : 'Guardada en tu biblioteca.';
-    if (SIMPLY) { if (editar(() => { bib[k] = ya ? bib[k].filter(y => y.id !== x.id) : [esCancion ? paraApp(x) : paraGuardar(x), ...bib[k]]; })) { mensaje(nota); if (marcada() === 'biblioteca') verBiblioteca(); } return; }
+    if (SIMPLY) { if (editar(() => { bib[k] = ya ? bib[k].filter(y => y.id !== x.id) : [esCancion ? paraApp(x) : paraGuardar(x), ...bib[k]]; })) { mensaje(nota); if (marcada() === 'biblioteca') alFondo(verBiblioteca); } return; }
     const m = x.menu && delGrupo(x.menu, [...GUARDAR, ...QUITAR]) ? x.menu : esCancion ? (await detalles(x.id)).menu : x.menu, si = delGrupo(m, GUARDAR), no = delGrupo(m, QUITAR); let e = ya ? no?.hacer || si?.deshacer : si?.hacer || no?.deshacer;
     if (!e?.likeEndpoint && !e?.feedbackEndpoint) e = esCancion ? null : { likeEndpoint: { status: ya ? 'INDIFFERENT' : 'LIKE', target: { playlistId: await listaDe(x) } } };
     if (!e && haySesion()) return mensaje('YouTube Music no permite guardar esta canción.');
@@ -449,7 +451,7 @@
   const opcionGuardar = (x, esCancion) => opcion(guardado(x) ? 'marcado' : 'marcador', guardado(x) ? 'Quitar de la biblioteca' : 'Guardar en la biblioteca', guardar(x, esCancion));
   const opcionFijar = (x, esCancion) => {
     if (!SIMPLY) { const m = Object.entries(x.menu || {}).find(([k, v]) => /^(KEEP|UNKEEP|PIN|UNPIN)/.test(k) && v.hacer.feedbackEndpoint)?.[1]; return m && opcion('fijar', m.texto, () => ejecutar(m.hacer, 'Listo. Se verá en Explorar.')); }
-    const ya = bib.fijados.some(y => y.id === x.id); return opcion('fijar', ya ? 'Dejar de fijar' : 'Fijar en Volver a escuchar', () => { if (editar(() => { bib.fijados = ya ? bib.fijados.filter(y => y.id !== x.id) : [esCancion ? paraApp(x) : x.id.startsWith(APP) ? { id: x.id, titulo: x.titulo, detalle: '', foto: '' } : paraGuardar(x), ...bib.fijados]; })) { mensaje(ya ? 'Ya no está fijada.' : 'Fijada al principio de Explorar.'); if (marcada() === 'explorar') verExplorar(); } });
+    const ya = bib.fijados.some(y => y.id === x.id); return opcion('fijar', ya ? 'Dejar de fijar' : 'Fijar en Volver a escuchar', () => { if (editar(() => { bib.fijados = ya ? bib.fijados.filter(y => y.id !== x.id) : [esCancion ? paraApp(x) : x.id.startsWith(APP) ? { id: x.id, titulo: x.titulo, detalle: '', foto: '' } : paraGuardar(x), ...bib.fijados]; })) { mensaje(ya ? 'Ya no está fijada.' : 'Fijada al principio de Explorar.'); if (marcada() === 'explorar') alFondo(verExplorar); } });
   };
   const opcionNo = x => {
     if (!SIMPLY) { const m = x.menu?.NOT_INTERESTED; return m?.hacer.feedbackEndpoint && opcion('no', 'No me interesa', async () => { if (await ejecutar(m.hacer, 'Entendido. YouTube Music lo tomará en cuenta.')) quitarDeVista(x.id); }); }
@@ -623,7 +625,7 @@
 
   function atras() {
     const a = avisos.lastElementChild, clave = marcada();
-    if (telon.classList.contains('si')) cerrarHoja(); else if (a) a.remove(); else if (panel.classList.contains('abierta')) grande(false);
+    if (telon.classList.contains('si')) cerrarHoja(); else if (a) a.remove(); else if (app.querySelector('.bienvenida')) pedirApp('salir'); else if (panel.classList.contains('abierta')) grande(false);
     else if (clave === 'local' && vistaLocal) verLocal(); else if (!clave && padre && centro.querySelector('.pagina')) padre(); else if (!clave && raizVista && centro.querySelector('.cabeza')) raizVista();
     else if (TV && LOCAL) pedirApp('salir'); else if (LOCAL ? clave !== 'local' : clave !== 'explorar' || generoActual) LOCAL ? verLocal() : verExplorar(); else pedirApp('salir');
   }
@@ -779,9 +781,9 @@
   }
   // El widget pidió seguir con la última canción: se espera a saber si está descargada.
   const seguirCon = id => { const t = setInterval(() => { if (!listoReg) return; clearInterval(t); if (reg.canciones[id]) tocarLocal([id], 0); else if (!sinRed()) tocarYT({ videoId: id }); }, 300); };
-  const saltar = n => { if (pos + n >= 0 && pos + n < lista.length) tocarLocal(lista, pos + n); else audio.pause(); };
+  const saltar = n => { let i = pos + n; while (lista[i] && !reg.canciones[lista[i]]) i += n; if (lista[i]) { tocarLocal(lista, i); return true; } if (n < 0) audio.currentTime = 0; else audio.pause(); }; // salta las que ya se borraron
   audio.onplaying = () => { seguidas = 0; }; audio.onended = () => saltar(1);
-  audio.onerror = () => { if (++seguidas < 4) saltar(1); else mensaje('No pude abrir los archivos descargados.'); pedirApp('registro'); };
+  audio.onerror = () => { if (++seguidas > 3 || !saltar(1)) mensaje('No pude abrir los archivos descargados.'); pedirApp('registro'); };
   for (const e of ['timeupdate', 'play', 'pause', 'loadedmetadata']) audio.addEventListener(e, estadoLocal);
   // El sistema necesita saber la duración y el segundo exacto para su propia barra de avance.
   const posicionSistema = () => { if (modo === 'local' && isFinite(audio.duration)) try { navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration), playbackRate: 1 }); } catch { } };
@@ -911,21 +913,32 @@
     }
     if (mejor) enfocar(mejor);
   }
+  let teclaTV = () => false; // regresa true si ya atendió la tecla
   function controlTV() {
     let t, largo = false, tecla = 0; const opcionesDe = e => e?.matches('.fila, .ficha, .mia') && e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-    window.addEventListener('keydown', e => {
-      const a = raizTV.activeElement, escribe = a?.tagName === 'INPUT' && a.type !== 'range'; tecla = Date.now(); if (app.classList.contains('oficial')) return;
+    const baja = e => {
+      const a = raizTV.activeElement, escribe = a?.tagName === 'INPUT' && a.type !== 'range'; tecla = Date.now(); if (app.classList.contains('oficial')) return true;
       if (/^Arrow/.test(e.key)) {
-        if (escribe && /Left|Right/.test(e.key) && a.value) return; e.preventDefault(); e.stopPropagation(); if (a?.type === 'range' && /Left|Right/.test(e.key)) return void mando.irA(Math.max(0, mando.ahora() + (e.key === 'ArrowRight' ? 10 : -10))); mover(e.key);
+        if (escribe && /Left|Right/.test(e.key) && a.value) return true; e.preventDefault(); if (a?.type === 'range' && /Left|Right/.test(e.key)) mando.irA(Math.max(0, mando.ahora() + (e.key === 'ArrowRight' ? 10 : -10))); else mover(e.key); return true;
       } else if (e.key === 'Enter') {
-        if (escribe) { if (!a.value.trim() || !e.isTrusted) { e.preventDefault(); e.stopPropagation(); pedirApp('teclado'); } return; }
-        e.preventDefault(); e.stopPropagation(); if (e.repeat) return; if (!a) return primero(); largo = false; clearTimeout(t); t = setTimeout(() => { largo = !!opcionesDe(a) || a.matches('.fila, .ficha, .mia'); }, 600);
-      } else if (e.key === 'ContextMenu') { e.preventDefault(); opcionesDe(a); }
-    }, true);
-    window.addEventListener('keyup', e => { if (e.key !== 'Enter') return; const a = raizTV.activeElement; if (a?.tagName === 'INPUT' && a.type !== 'range') return; e.preventDefault(); e.stopPropagation(); clearTimeout(t); if (!largo) { a?.click(); } largo = false; }, true);
+        if (escribe) { if (!a.value.trim() || !e.isTrusted) { e.preventDefault(); pedirApp('teclado'); return true; } return false; }
+        e.preventDefault(); if (e.repeat) return true; if (!a) { primero(); return true; } largo = false; clearTimeout(t); t = setTimeout(() => { largo = !!opcionesDe(a) || a.matches('.fila, .ficha, .mia'); }, 600); return true;
+      } else if (e.key === 'ContextMenu') { e.preventDefault(); opcionesDe(a); return true; }
+    };
+    const sube = e => { const a = raizTV.activeElement; if (e.key !== 'Enter' || (a?.tagName === 'INPUT' && a.type !== 'range')) return false; e.preventDefault(); clearTimeout(t); if (!largo) { a?.click(); } largo = false; return true; };
+    teclaTV = e => e.type === 'keydown' ? baja(e) : e.type === 'keyup' && sube(e);
     // Cuando la pantalla cambia después de usar el control, lo primero de la nueva queda elegido.
     let espera; new MutationObserver(() => { clearTimeout(espera); espera = setTimeout(() => { const a = raizTV.activeElement; if (Date.now() - tecla < 15000 && (!a || !alcanzables().includes(a)) && !centro.textContent.startsWith('Cargando')) primero(); }, 250); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     setTimeout(primero, 1500);
+  }
+
+  // Todas las teclas llegan aquí desde pagina.js, antes de que la página las vea. Lo que no se atiende hace lo normal: escribir, copiar, pasar al siguiente botón.
+  function tecla(e) {
+    const a = raizTV.activeElement, abajo = e.type === 'keydown', escribe = a?.tagName === 'INPUT' && a.type !== 'range', suelta = e.ctrlKey || e.altKey || e.metaKey; if (TV && teclaTV(e)) return;
+    if (e.key === 'Escape') { if (abajo) telon.classList.contains('si') ? cerrarHoja() : grande(false); }
+    else if (escribe) { if (abajo && e.key === 'Enter') a.alEnter?.(); }
+    // Espacio: reproducir o pausar. En las ventanas y en la bienvenida oprime el botón elegido.
+    else if (e.key === ' ' && !TV && !suelta && !telon.classList.contains('si') && !app.querySelector('.bienvenida')) { e.preventDefault(); if (abajo && !e.repeat) mando.alternar(); }
   }
 
   function armar() {
@@ -934,7 +947,7 @@
     const raiz = raizTV = casa.attachShadow({ mode: 'open' }), estilo = el('style'); estilo.textContent = CSS;
     const nav = (n, clave, nombre, f) => { const b = boton('nav', f, icono(n), nombre); b.dataset.clave = clave; return b; };
     const buscar = el('input'); buscar.placeholder = 'Buscar canciones'; buscar.setAttribute('aria-label', 'Buscar canciones');
-    buscar.onkeydown = e => { if (e.key === 'Enter' && buscar.value.trim()) { verBusqueda(buscar.value.trim()); if (MOVIL || TV) buscar.blur(); } };
+    buscar.alEnter = () => { if (buscar.value.trim()) { verBusqueda(buscar.value.trim()); if (MOVIL || TV) buscar.blur(); } };
     const bTexto = el('div', 'corta'), bBarra = el('progress'); bBarra.max = 100; bajando = el('div', 'bajando', bTexto, bBarra, boton('suave', () => pedirApp('cancelar'), 'Detener')); avisos = el('div', 'avisos');
     telon = el('div', 'telon'); telon.onclick = e => { if (e.target === telon) cerrarHoja(); }; mias = el('div', 'mias'); centro = el('main', 'centro');
     const lado = el('nav', 'lado', buscar, nav('casa', 'explorar', 'Explorar', () => verExplorar()), nav('gusta', 'gusta', 'Me gusta', () => verGusta()), nav('biblioteca', 'biblioteca', 'Biblioteca', () => verBiblioteca()),
@@ -952,11 +965,14 @@
       el('div', 'derecha', corazon(), icono('volumen'), vol));
     tapa = el('div', 'tapa'); cola = el('div', 'cola'); panel = el('section', 'grande', redondo('bajar', 'Cerrar', () => grande(false)), tapa, cola);
     app = el('div', 'app', lado, centro, panel, avisos, barra, telon); raiz.append(estilo, app);
-    for (const t of ['keydown', 'keyup', 'keypress']) casa.addEventListener(t, e => { if (e.key === 'Escape' && t === 'keydown') telon.classList.contains('si') ? cerrarHoja() : grande(false); e.stopPropagation(); });
     document.body.append(casa); ponerTema(tema, color, false); noche.onchange = () => ponerTema(tema, color, false); if (TV) controlTV();
 
     let anterior = '', icon = '';
-    window.addEventListener('nuestro-estado', ({ detail }) => { if (modo === 'yt') pintar(detail); });
+    window.addEventListener('nuestro-estado', ({ detail }) => { 
+      // Lo descargado y la página nunca suenan a la vez. En la vista oficial gana lo que se tocó ahí.
+      if (modo !== 'yt' && detail.estado === 1) { if (modo === 'local' && app.classList.contains('oficial')) { audio.pause(); modo = 'yt'; } else yt.pausar?.(); }
+      if (modo !== 'yt') return; if (!MOVIL && !TV && detail.vol >= 0) volumenActual = detail.vol; pintar(detail); // el volumen de la página también vale para lo descargado
+    });
     pintar = d => {
       duraActual = d.dura || 0; const clave = d.id + d.titulo + d.caratula, suena = d.estado === 1 || d.estado === 3;
       if (!arrastra) { avance.max = Math.max(1, d.dura); avance.value = d.seg; llenar(avance); t1.textContent = reloj(d.seg); } t2.textContent = reloj(d.dura);
@@ -971,22 +987,23 @@
     puente?.addEventListener('message', ({ data: m }) => {
       if (m.tipo === 'tema') { if (m.tema !== tema || (m.color || 'neutro') !== color) ponerTema(m.tema, m.color || 'neutro', false); } // manda lo guardado por el programa
       else if (m.tipo === 'registro') {
-        reg = m; MUSICA = m.base || MUSICA; app.querySelectorAll('.renglon').forEach(r => r.cancion && ponerMarca(r)); app.querySelectorAll('.descarga').forEach(b => b.pintar()); if (vistaLocal !== null && app.querySelector('.nav.activo')?.dataset.clave === 'local') verLocal(vistaLocal);
+        reg = m; MUSICA = m.base || MUSICA; app.querySelectorAll('.renglon').forEach(r => r.cancion && ponerMarca(r)); app.querySelectorAll('.descarga').forEach(b => b.pintar()); if (vistaLocal !== null && app.querySelector('.nav.activo')?.dataset.clave === 'local') alFondo(() => verLocal(vistaLocal));
         if (!listoReg) { listoReg = true; setTimeout(buscarCambios, 3000); setInterval(buscarCambios, 30 * 60000); }
       } else if (m.tipo === 'biblioteca') {
         try { bib = m.texto ? sanear(JSON.parse(m.texto)) : NUEVA(); bibLista = true; } catch (x) { console.warn('interfaz', x); bibLista = false; mensaje('No pude leer tus playlists de la app. No las voy a tocar para no perderlas.'); }
-        pintarLado(); pintarCorazon(); if (SIMPLY && !LOCAL && ['biblioteca', 'gusta'].includes(marcada())) marcada() === 'gusta' ? verGusta() : verBiblioteca(); else if (SIMPLY && bib.fijados.length && marcada() === 'explorar' && !generoActual) verExplorar();
+        pintarLado(); pintarCorazon(); if (SIMPLY && !LOCAL && ['biblioteca', 'gusta'].includes(marcada())) alFondo(marcada() === 'gusta' ? verGusta : verBiblioteca); else if (SIMPLY && bib.fijados.length && marcada() === 'explorar' && !generoActual) alFondo(verExplorar);
       } else if (m.tipo === 'importado') importar(m.texto); else if (m.tipo === 'avance') {
         bajando.classList.toggle('si', m.activo); app.classList.toggle('con-bajada', m.activo); if (m.activo) { bTexto.textContent = `Descargando ${m.numero} de ${m.total}: ${m.titulo}`; bBarra.value = m.por; }
       } else if (m.tipo === 'aparatos') { const antes = aparatos.length; aparatos = m.lista; if (!antes !== !aparatos.length) { if (panel.classList.contains('abierta')) pintarGrande(); else if (marcada() === 'local' && vistaLocal !== null) verLocal(vistaLocal); } }
       else if (m.tipo === 'seguir') seguirCon(m.id); else if (m.tipo === 'cast') recibirCast(m); else if (m.tipo === 'letra') { esperaLetra.get(m.id)?.(m.texto); esperaLetra.delete(m.id); } else if (m.tipo === 'mensaje') mensaje(m.texto); else if (m.tipo === 'atras') atras(); else if (m.tipo === 'pausar') mando.pausar();
     });
-    window.addEventListener('offline', () => { if (ultima) { const v = ultima; v(); } mensaje(TV ? 'Te quedaste sin internet.' : 'Te quedaste sin internet. Local sigue disponible.'); });
+    // Al pasar de Wi-Fi a datos hay un corte de un momento: solo cuenta si dura.
+    let corte; window.addEventListener('offline', () => { clearTimeout(corte); corte = setTimeout(() => { if (navigator.onLine) return; if (ultima) alFondo(ultima); mensaje(TV ? 'Te quedaste sin internet.' : 'Te quedaste sin internet. Local sigue disponible.'); }, 3000); });
     window.addEventListener('online', () => {
-      if (!LOCAL) { if (ultima) ultima(); buscarCambios(); } else if (audio.paused) pedirApp('reintentar');
+      clearTimeout(corte); if (!LOCAL) { if (ultima && caida) alFondo(ultima); buscarCambios(); } else if (audio.paused) pedirApp('reintentar');
       else aviso('volvio', 'Volvió el internet', el('div', '', 'Al conectar se detiene la canción que suena.'), ['Después'], ['Conectar', () => pedirApp('reintentar'), 'lleno']);
     });
-    window.nuestro = { ...yt }; Object.assign(window.nuestro, { verBiblioteca, verGusta, verPropia, tocarPropia, opciones, opcionesLista, encolar, bienvenida, menu, biblioteca: () => bib, importar, verLista, verBusqueda, grande, oficial, ponerTema, verExplorar, verLocal, buscarCambios, comparar, mando, atras, audio, registro: () => reg, raiz });
+    window.nuestro = { ...yt }; Object.assign(window.nuestro, { verBiblioteca, verGusta, verPropia, tocarPropia, opciones, opcionesLista, encolar, bienvenida, menu, biblioteca: () => bib, importar, verLista, verBusqueda, grande, oficial, ponerTema, verExplorar, verLocal, buscarCambios, comparar, mando, atras, audio, registro: () => reg, tecla, raiz });
     if (PEDIDA) seguirCon(PEDIDA);
     window.quitarPortada?.(); if (LOCAL) verLocal(); else if (!MODO) { bienvenida(); revisarRed(); } else if (!SIMPLY && (ENTRAR || recuerdo('entrar')) && !haySesion()) { localStorage.removeItem('nuestro-entrar'); entrar(); } else { verExplorar(); leerLado(); revisarRed(); } pedirApp('registro');
   }

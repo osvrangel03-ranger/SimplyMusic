@@ -79,7 +79,20 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - **Confirmado por el autor en su S23:** colores, temas y widget. Aprobó la versión completa.
 - **Sin confirmar por separado:** Chromecast real (que acepte los M4A tal como se descargan) y Android TV real (inicio de sesión de Google con el control).
 
+## Versión 1.6.2 (2026-12-27): corrección de fallas
+
+- **Espacio en el buscador** (lo encontró el autor): la página de YouTube Music usa el espacio y varias letras como atajos. Ahora `pagina.js` recibe las teclas primero y se las da a `tecla()` en `interfaz.js`. Pasaba en todas las versiones.
+- En la PC, el espacio reproduce o pausa lo que suena, también con música descargada.
+- **Carátula y letra:** ya no se cierran solas al terminar una descarga, al dar Me gusta o al cambiar de Wi-Fi a datos. Un corte de menos de 3 s ya no recarga la pantalla.
+- **Volumen en la PC:** la música descargada respeta el volumen que ya estaba puesto. Antes empezaba al 100.
+- Lo descargado y la página ya no pueden sonar a la vez. "Anterior" salta las canciones borradas, también en Chromecast.
+- **Widget:** recordaba la canción anterior en vez de la última. **Chromecast:** elegir otro aparato mientras se conectaba el primero cortaba los dos.
+- Menores: Atrás en la bienvenida, aviso si falla la exportación y arranque en la PC con `ajustes.json` vacío.
+- **Probado:** PC (los dos modos, bienvenida, sin internet y volumen), celular y TV en Firefox con teclas reales, y Chromecast simulado. **No probado:** teclado del S23, widget y cambio de aparato en Chromecast reales.
+
 ## Pendiente
+
+- [ ] 1.6.2: confirmar el espacio en el S23, en el buscador y al nombrar una playlist
 
 - [x] 1.6: colores y temas confirmados por el autor
 - [x] 1.6.1: widget de una fila en el S23

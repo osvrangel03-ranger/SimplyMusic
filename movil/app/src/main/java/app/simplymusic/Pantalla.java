@@ -88,6 +88,7 @@ public class Pantalla extends Activity {
         new Thread(() -> {
             try {
                 if (cual == 3 && sale != null) { try (OutputStream o = getContentResolver().openOutputStream(u, "wt")) { o.write(sale.getBytes(StandardCharsets.UTF_8)); } motor.mensaje("Copia guardada."); }
+                else if (cual == 3) motor.mensaje("No pude guardar la copia. Inténtalo otra vez."); // Android cerró la app mientras se elegía la carpeta
                 else if (cual == 4) try (InputStream e = getContentResolver().openInputStream(u)) {
                     ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] t = new byte[65536]; int n; while ((n = e.read(t)) > 0 && b.size() < 20000000) b.write(t, 0, n);
                     motor.enviar(new org.json.JSONObject().put("tipo", "importado").put("texto", new String(b.toByteArray(), StandardCharsets.UTF_8)));

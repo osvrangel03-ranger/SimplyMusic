@@ -15,7 +15,7 @@ import org.json.*;
  * El aparato reproduce solo: nosotros le damos la dirección de cada archivo y él lo pide. No usa nada de Android, para poder probarlo en la PC.
  */
 class Cast {
-    interface Oyente { void cambio(); void fin(String motivo); }
+    interface Oyente { void cambio(Cast c); void fin(Cast c, String motivo); }
     static class Cancion { final String id, titulo, artista; Cancion(String id, String titulo, String artista) { this.id = id; this.titulo = titulo; this.artista = artista; } }
     private static final String APP = "CC1AD845", // el reproductor básico que trae todo Chromecast
         CONEXION = "urn:x-cast:com.google.cast.tp.connection", LATIDO = "urn:x-cast:com.google.cast.tp.heartbeat", APARATO = "urn:x-cast:com.google.cast.receiver", MEDIOS = "urn:x-cast:com.google.cast.media", YO = "sender-0", EL = "receiver-0";
@@ -50,7 +50,7 @@ class Cast {
         if (cerrado) return; en(() -> { if (sesion != null) try { pedir(EL, APARATO, new JSONObject().put("type", "STOP").put("sessionId", sesion)); mandar(EL, CONEXION, new JSONObject().put("type", "CLOSE")); } catch (Exception e) { /* ya no estaba */ } caer(motivo); }, null);
     }
     private synchronized void caer(String motivo) {
-        if (cerrado) return; cerrado = true; conectado = false; jugando = false; hilo.shutdown(); try { if (s != null) s.close(); } catch (IOException e) { /* ya cerrada */ } if (servidor != null) servidor.cerrar(); oyente.fin(motivo);
+        if (cerrado) return; cerrado = true; conectado = false; jugando = false; hilo.shutdown(); try { if (s != null) s.close(); } catch (IOException e) { /* ya cerrada */ } if (servidor != null) servidor.cerrar(); oyente.fin(this, motivo);
     }
     private interface Paso { void hacer() throws Exception; }
     private void en(Paso p, String falla) { try { hilo.execute(() -> { if (!cerrado) try { p.hacer(); } catch (Exception e) { caer(falla == null ? "Se perdió la conexión con " + nombre + "." : falla); } }); } catch (RejectedExecutionException e) { /* ya se cerró */ } }
@@ -67,20 +67,22 @@ class Cast {
     }, null); }
     void irA(double x) { en(() -> ir(x), null); }
     void volumen(double v) { en(() -> { vol = Math.max(0, Math.min(1, v)); pedir(EL, APARATO, new JSONObject().put("type", "SET_VOLUME").put("volume", new JSONObject().put("level", vol))); }, null); }
-    private void ir(double x) throws Exception { seg = x; cuando = System.nanoTime(); if (medio >= 0) aMedio("SEEK", new JSONObject().put("currentTime", x)); oyente.cambio(); }
+    private void ir(double x) throws Exception { seg = x; cuando = System.nanoTime(); if (medio >= 0) aMedio("SEEK", new JSONObject().put("currentTime", x)); oyente.cambio(this); }
     private void aMedio(String tipo, JSONObject mas) throws Exception { pedir(transporte, MEDIOS, (mas == null ? new JSONObject() : mas).put("type", tipo).put("mediaSessionId", medio)); }
 
+    private boolean esta(Cancion c) { File f = archivo.apply(c.id); return f != null && f.isFile(); }
     private void saltar(int n) throws Exception {
-        if (pos + n < 0 || pos + n >= fila.size()) { if (n > 0) { jugando = false; if (medio >= 0) aMedio("PAUSE", null); oyente.cambio(); } else ir(0); return; }
-        pos += n; poner(0);
+        int i = pos + n; while (i >= 0 && i < fila.size() && !esta(fila.get(i))) i += n; // salta las que ya se borraron
+        if (i < 0 || i >= fila.size()) { if (n > 0) { jugando = false; if (medio >= 0) aMedio("PAUSE", null); oyente.cambio(this); } else ir(0); return; }
+        pos = i; poner(0);
     }
     private void poner(double desde) throws Exception {
         Cancion c = actual(); if (c == null) return; File f = archivo.apply(c.id); seg = desde; dura = 0; hay = true; cuando = System.nanoTime();
         if (f == null || !f.isFile()) { fallo(); return; }
-        servidor.permitir(fila); medio = -1; jugando = false; if (transporte == null) { oyente.cambio(); return; } // se manda en cuanto el aparato esté listo
+        servidor.permitir(fila); medio = -1; jugando = false; if (transporte == null) { oyente.cambio(this); return; } // se manda en cuanto el aparato esté listo
         File i = foto.apply(c.id); JSONObject meta = new JSONObject().put("metadataType", 3).put("title", c.titulo).put("artist", c.artista); if (i != null && i.isFile()) meta.put("images", new JSONArray().put(new JSONObject().put("url", servidor.dir(c.id, "jpg"))));
         cargando = true; pedir(transporte, MEDIOS, new JSONObject().put("type", "LOAD").put("autoplay", true).put("currentTime", desde).put("media", new JSONObject().put("contentId", servidor.dir(c.id, "m4a")).put("contentType", "audio/mp4").put("streamType", "BUFFERED").put("metadata", meta)));
-        oyente.cambio();
+        oyente.cambio(this);
     }
     /** Una canción dañada no detiene la fila, pero varias seguidas sí. */
     private void fallo() throws Exception { cargando = false; if (++fallas > 3 || pos + 1 >= fila.size()) caer("El aparato no pudo reproducir la música."); else { pos++; poner(0); } }
@@ -117,14 +119,14 @@ class Cast {
             for (int k = 0; as != null && k < as.length(); k++) if (APP.equals(as.getJSONObject(k).optString("appId"))) mia = as.getJSONObject(k);
             if (mia == null) { if (conectado) caer("Otra app tomó el control de " + nombre + "."); return; }
             if (!mia.optString("transportId").equals(transporte)) { if (mia.optString("transportId").isEmpty()) return; transporte = mia.getString("transportId"); sesion = mia.optString("sessionId"); mandar(transporte, CONEXION, new JSONObject().put("type", "CONNECT")); conectado = true; if (hay) poner(seg); }
-            oyente.cambio(); return;
+            oyente.cambio(this); return;
         }
         if (t.equals("LOAD_FAILED")) { fallo(); return; } if (!t.equals("MEDIA_STATUS")) return;
         JSONArray es = o.optJSONArray("status"); if (es == null || es.length() == 0) return; JSONObject e = es.getJSONObject(0); int m = e.optInt("mediaSessionId", -1); String como = e.optString("playerState"), porque = e.optString("idleReason");
         if (como.equals("IDLE")) {
             if (m == terminado) return; if (porque.equals("FINISHED") && m == medio) { terminado = m; jugando = false; saltar(1); } else if (porque.equals("ERROR") && (m == medio || cargando)) { terminado = m; fallo(); } return;
         }
-        if (m == terminado || (medio >= 0 && m < medio)) return; medio = m; cargando = false; jugando = como.equals("PLAYING"); if (jugando) fallas = 0; seg = e.optDouble("currentTime", seg); cuando = System.nanoTime(); JSONObject md = e.optJSONObject("media"); if (md != null && md.optDouble("duration", 0) > 0) dura = md.getDouble("duration"); oyente.cambio();
+        if (m == terminado || (medio >= 0 && m < medio)) return; medio = m; cargando = false; jugando = como.equals("PLAYING"); if (jugando) fallas = 0; seg = e.optDouble("currentTime", seg); cuando = System.nanoTime(); JSONObject md = e.optJSONObject("media"); if (md != null && md.optDouble("duration", 0) > 0) dura = md.getDouble("duration"); oyente.cambio(this);
     }
 
     /** Sirve los archivos al aparato. Existe solo mientras se transmite, con una clave nueva cada vez, y entrega únicamente las canciones de la fila y sus carátulas. */
