@@ -518,7 +518,7 @@
       perfil.append(tarjeta, opcion('cuenta', 'Cambiar de cuenta', salir('¿Cambiar de cuenta?', 'Se cerrará la sesión actual y podrás entrar con otra. ' + queda, true)), simply, opcion('salir', 'Cerrar sesión', salir('¿Cerrar sesión?', queda)));
       pedir('/account/account_menu', {}).then(r => { const a = buscarTodo(r, 'activeAccountHeaderRenderer')[0]; if (!a) return; quien.firstChild.textContent = texto(a.accountName); quien.lastChild.textContent = texto(a.channelHandle) || texto(a.email); const f = foto(a.accountPhoto); if (f) { const i = imagen(f); i.style.borderRadius = '50%'; cara.replaceWith(i); } }).catch(() => {});
     }
-    abrirHoja([el('h2', '', 'Menú')], el('h3', '', 'Perfil'), perfil, transmision(), el('h3', '', 'Tema'), temas, el('h3', '', 'Color'), color1, el('h3', '', 'Glassy, siempre oscuro'), color2, ...(MOVIL ? [el('h3', '', 'Icono de la app'), muestraIconos(), el('p', 'suave', 'Cambia unos segundos después de salir. Si lo tenías en tu pantalla de inicio, quizá debas ponerlo otra vez.')] : []),
+    abrirHoja([el('h2', '', 'Menú')], el('h3', '', 'Perfil'), perfil, transmision(), el('h3', '', 'Tema'), temas, el('h3', '', 'Color'), color1, el('h3', '', 'Glassy, siempre oscuro'), color2, ...(!TV ? [el('h3', '', 'Icono de la app'), muestraIconos(), el('p', 'suave', !MOVIL ? 'Cambia en la ventana, en Inicio y en tus accesos directos. Si fijaste la app en la barra de tareas y no cambia, quítala y vuelve a fijarla.' : 'Cambia unos segundos después de salir. Si lo tenías en tu pantalla de inicio, quizá debas ponerlo otra vez.')] : []),
       ...(SIMPLY && !TV ? [el('h3', '', 'Copia de tu biblioteca'), opcion('exportar', 'Exportar', exportar, 'Guarda un archivo con tus playlists, Me gusta y guardados'), opcion('bajada', 'Importar', () => pedirApp('importar'), 'Agrega lo que falte; no borra nada')] : [])); pintarTemas();
   }
 
@@ -897,7 +897,7 @@
     b.style.background = !o ? `linear-gradient(135deg, ${c[2]}, ${c[3]})` : k === 'neutro' ? 'linear-gradient(135deg, #fff 50%, #000 50%)' : `linear-gradient(135deg, ${o[4]} 50%, ${c[4]} 50%)`; return b;
   })); m.setAttribute('role', 'radiogroup'); return m; };
 
-  // --- Icono de la app, solo en el celular. El programa lo cambia al salir.
+  // --- Icono de la app, en la PC y el celular. En la PC cambia al momento; en el celular, al salir.
   let iconoApp = 'principal'; const ICONOS = { principal: 'Blanco, el principal', azul: 'Glassy azul', verde: 'Glassy verde', morado: 'Glassy morado', naranja: 'Glassy naranja', rojo: 'Glassy rojo', negro: 'Negro y plata' };
   const muestraIconos = () => { const m = el('div', 'muestras iconos'), pintar = () => m.replaceChildren(...Object.entries(ICONOS).map(([k, nombre]) => {
     const svg = (n, a, ...h) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const x in a) e.setAttribute(x, a[x]); e.append(...h); return e; }, plata = k === 'negro', g = GLASSY['glassy-' + k]?.[1].split(' ');

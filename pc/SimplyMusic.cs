@@ -53,6 +53,7 @@ class SimplyMusic : Window
         if (File.Exists(archivoAjustes)) try { ajustes = json.Deserialize<Dictionary<string, object>>(File.ReadAllText(archivoAjustes)) ?? ajustes; } catch (Exception) { }
         Title = Nombre; Width = 1180; Height = 760; MinWidth = 760; MinHeight = 480;
         Content = web; { var t = File.Exists(archivoTema) ? File.ReadAllText(archivoTema).Split(' ') : new[] { "oscuro" }; if (t.Length > 2) { colorFondo = t[1]; colorPanel = t[2]; } Tema(t[0] != "claro"); }
+        PonerIcono();
 
         // Minimizada se queda en la barra de tareas: la música sigue, pero deja de dibujar para gastar menos.
         StateChanged += (s, e) => web.Visibility = WindowState == WindowState.Minimized ? Visibility.Hidden : Visibility.Visible;
@@ -70,6 +71,33 @@ class SimplyMusic : Window
     }
     static System.Drawing.Color Tono(string c, string siNo) { return System.Drawing.ColorTranslator.FromHtml(c != null && System.Text.RegularExpressions.Regex.IsMatch(c, "^#[0-9a-f]{6}$") ? c : siNo); }
     static int Windows(System.Drawing.Color c) { return c.R | c.G << 8 | c.B << 16; }
+
+    // --- Icono de la app: la ventana, Inicio, el escritorio y la barra de tareas. Cada icono es un archivo de "iconos": Windows recuerda el dibujo
+    // por su ruta, y por eso el de los accesos directos no se actualiza si solo cambia el .exe.
+    static readonly string[] Iconos = { "principal", "azul", "verde", "morado", "naranja", "rojo", "negro" };
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern void SHChangeNotify(int que, uint como, string a, IntPtr b);
+    string IconoElegido { get { var i = Ajuste("icono"); return Iconos.Contains(i) ? i : "principal"; } }
+    void PonerIcono()
+    {
+        var ico = Path.Combine(Carpeta, "iconos", IconoElegido + ".ico"); if (!File.Exists(ico)) return;
+        try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(ico), System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad); } catch (Exception) { }
+        var datos = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); // en las pruebas no se tocan los accesos reales
+        var donde = salida != null ? new[] { salida + "-accesos" } : new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Path.Combine(datos, @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar") };
+        var hilo = new Thread(() => { try { lock (Iconos) foreach (var d in donde.Where(Directory.Exists)) foreach (var f in Directory.GetFiles(d, "*.lnk")) if (ico.EndsWith("\\" + IconoElegido + ".ico")) Acceso(f, ico); } catch (Exception) { } }); hilo.SetApartmentState(ApartmentState.STA); hilo.IsBackground = true; hilo.Start();
+    }
+    // Solo se cambian los accesos que abren esta misma copia de la app.
+    static void Acceso(string f, string ico)
+    {
+        try
+        {
+            var t = Type.GetTypeFromProgID("WScript.Shell"); var sh = Activator.CreateInstance(t); var a = t.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, sh, new object[] { f });
+            Func<string, string> lee = k => (string)a.GetType().InvokeMember(k, System.Reflection.BindingFlags.GetProperty, null, a, null);
+            if (!string.Equals(lee("TargetPath"), System.Reflection.Assembly.GetExecutingAssembly().Location, StringComparison.OrdinalIgnoreCase) || string.Equals(lee("IconLocation"), ico + ",0", StringComparison.OrdinalIgnoreCase)) return;
+            a.GetType().InvokeMember("IconLocation", System.Reflection.BindingFlags.SetProperty, null, a, new object[] { ico + ",0" }); a.GetType().InvokeMember("Save", System.Reflection.BindingFlags.InvokeMethod, null, a, null);
+            SHChangeNotify(0x2000, 5, f, IntPtr.Zero); // este archivo cambió
+        }
+        catch (Exception) { } // un acceso que no se puede leer o escribir se queda como está
+    }
 
     void Mostrar() { if (WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(this); Activate(); }
 
@@ -118,7 +146,7 @@ class SimplyMusic : Window
     {
         switch ((string)d["accion"])
         {
-            case "registro": Enviar(new { tipo = "tema", tema = Ajuste("tema") ?? "sistema", color = Ajuste("color") ?? "neutro" }); descargas.Revisar(); // la biblioteca va después: algunas pantallas usan lo descargado
+            case "registro": Enviar(new { tipo = "tema", tema = Ajuste("tema") ?? "sistema", color = Ajuste("color") ?? "neutro", icono = IconoElegido }); descargas.Revisar(); // la biblioteca va después: algunas pantallas usan lo descargado
                 Enviar(new { tipo = "biblioteca", texto = File.Exists(archivoBiblioteca) ? File.ReadAllText(archivoBiblioteca) : null }); break;
             case "guardarBiblioteca": GuardarBiblioteca((string)d["texto"]); break;
             case "exportar":
@@ -138,6 +166,7 @@ class SimplyMusic : Window
             case "eliminar": descargas.Eliminar((string)d["id"]); break;
             case "cancelar": descargas.Cancelar(); break;
             case "tema": { object v; Ajustar("tema", (string)d["tema"]); if (d.TryGetValue("color", out v) && v is string) Ajustar("color", (string)v); break; }
+            case "icono": { var i = d["icono"] as string; if (Iconos.Contains(i)) { Ajustar("icono", i); PonerIcono(); } break; }
             case "letra": { var f = ArchivoLetra((string)d["id"]); Enviar(new { tipo = "letra", id = d["id"], texto = File.Exists(f) ? File.ReadAllText(f) : null }); break; }
             case "guardarLetra": { var f = ArchivoLetra((string)d["id"]); Directory.CreateDirectory(Path.GetDirectoryName(f)); File.WriteAllText(f, (string)d["texto"]); break; }
             case "sinRed": web.CoreWebView2.Navigate(Local + "local.html"); break;

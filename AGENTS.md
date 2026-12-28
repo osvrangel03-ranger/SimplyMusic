@@ -27,8 +27,8 @@ estado, las decisiones y lo que falta. Las ideas para las próximas versiones es
 
 La interfaz manda `{accion, …}`: `registro`, `bajar`, `sincronizar`, `soltar`, `eliminar`, `cancelar`, `tema`, `sinRed`,
 `reintentar`, `abrirCarpeta`, `guardarBiblioteca`, `exportar`, `importar`, `cerrarSesion`, `modo`, `compartir`, `letra` y `guardarLetra`, `cambiarCarpeta` (PC),
-`salir` (Android), `icono` (celular), `cast` (celular, con `que`: `buscar`, `conectar`, `cargar`, `fila`, `tocar`, `pausa`, `sig`, `ant`, `ir`, `vol`, `soltar`) y `teclado` (TV). También manda sus colores ya resueltos, para la ventana y el widget.
-El programa contesta `{tipo, …}`: `registro`, `biblioteca`, `importado`, `avance`, `mensaje`, `tema` (manda el guardado por el programa y, en Android, el icono), `letra`, y en Android `atras`, `pausar`, `seguir` (widget), `aparatos` y `cast`.
+`salir` (Android), `icono` (PC y celular), `cast` (celular, con `que`: `buscar`, `conectar`, `cargar`, `fila`, `tocar`, `pausa`, `sig`, `ant`, `ir`, `vol`, `soltar`) y `teclado` (TV). También manda sus colores ya resueltos, para la ventana y el widget.
+El programa contesta `{tipo, …}`: `registro`, `biblioteca`, `importado`, `avance`, `mensaje`, `tema` (manda el guardado por el programa y el icono), `letra`, y en Android `atras`, `pausar`, `seguir` (widget), `aparatos` y `cast`.
 
 ## Reglas que no se rompen
 
@@ -82,6 +82,7 @@ la firma es la misma: guarda un respaldo privado de esa carpeta. En cada versió
 
 | Síntoma | Dónde mirar |
 | --- | --- |
+| Windows muestra un logo viejo | Recuerda los iconos por su ruta. Los accesos apuntan a `app\iconos\*.ico` (`PonerIcono` en `SimplyMusic.cs`). Si cambias los dibujos, cámbiales también el nombre |
 | Fallan las descargas | Actualiza yt-dlp: en `pc/compilar.ps1` cambia versión y suma; en Android se actualiza solo cada semana |
 | Pantallas vacías o "No pude cargar esta pantalla" | YouTube cambió sus datos: `cancion`, `ficha` y `paginas` en `interfaz.js` |
 | Aparecen anuncios | `limpiar` en `pagina.js` y las listas de bloqueo |

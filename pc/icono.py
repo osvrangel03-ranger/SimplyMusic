@@ -2,6 +2,7 @@
 
 Uso: python pc/icono.py   Requiere Pillow y numpy. Genera:
 - pc/icono.ico y pc/icono.png (el principal: símbolo negro sobre un cuadro de blanco a gris)
+- pc/iconos/*.ico, los que se eligen en el menú de Windows
 - los iconos de Android: el principal, los cinco glassy y el negro, que se eligen en el menú del celular
 - el trazo NOTA de pc/pagina.js, que usan la portada y el menú
 - logo/iconos.png, la lámina con todos
@@ -92,7 +93,9 @@ def lamina():
     h.save(os.path.join(RAIZ, 'logo', 'iconos.png'))
 
 if __name__ == '__main__':
-    tams = [16, 20, 24, 32, 40, 48, 64, 128, 256]; ims = [dibujar(t) for t in tams]
-    ims[-1].save(os.path.join(AQUI, 'icono.ico'), sizes=[(t, t) for t in tams], append_images=ims[:-1]); dibujar(512).save(os.path.join(AQUI, 'icono.png'))
+    tams = [16, 20, 24, 32, 40, 48, 64, 128, 256]; os.makedirs(os.path.join(AQUI, 'iconos'), exist_ok=True)
+    for n in ('principal', *glassy(), 'negro'):
+        ims = [dibujar(t, n) for t in tams]; ims[-1].save(os.path.join(AQUI, 'icono.ico' if n == 'principal' else f'iconos/{n}.ico'), sizes=[(t, t) for t in tams], append_images=ims[:-1])
+    dibujar(512).save(os.path.join(AQUI, 'icono.png'))
     p = os.path.join(AQUI, 'pagina.js'); s = open(p, encoding='utf-8', newline='').read(); s, k = re.subn(r"(NOTA = ')[^']*'", lambda m: m[1] + trazo() + "'", s); assert k == 1, 'pagina.js ya no tiene NOTA'
     open(p, 'w', encoding='utf-8', newline='').write(s); android(); lamina()

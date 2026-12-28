@@ -94,9 +94,10 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 
 - **Logo:** corchea negra con un carrete de cassette como cabeza, sobre un cuadro de blanco a gris. Es el principal en Windows, celular y tele. El autor
   prefería el negro con plata, pero se parecía a Metrolist: quedó como opción. Todos están en `logo/iconos.png`. El anterior era la corchea hundida.
-- **Icono a elegir, solo en el celular:** Menú, Icono de la app. Blanco (principal), glassy azul, verde, morado, naranja y rojo, y negro con plata.
-- Se aplica al salir de la app, porque al cambiarlo Android puede cerrar la pantalla; en ese caso la música sigue. En Ajustes del teléfono sale siempre el principal.
-- **Probado:** el menú en Firefox tamaño celular, que ni la tele ni la PC lo muestren, la portada, los iconos y las firmas. **No probado:** el cambio de icono en un teléfono real.
+- **Icono a elegir, en la PC y el celular:** Menú, Icono de la app. Blanco (principal), glassy azul, verde, morado, naranja y rojo, y negro con plata.
+- **En la PC** cambia al momento la ventana, Inicio, el escritorio y la barra de tareas. Inicio seguía con el logo viejo: Windows lo tenía guardado para el `.exe`, y ahora el acceso apunta a un `.ico` propio.
+- **En el celular** se aplica al salir de la app, porque al cambiarlo Android puede cerrar la pantalla; en ese caso la música sigue. En Ajustes del teléfono sale siempre el principal.
+- **Probado:** el menú en Firefox tamaño celular, que la tele no lo muestre, el cambio en la PC (ventana y accesos directos), la portada, los iconos y las firmas. **No probado:** el cambio de icono en un teléfono real ni con la app fijada en la barra de tareas.
 
 ## Pendiente
 

@@ -5,7 +5,11 @@ $ErrorActionPreference = 'Stop'
 $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
 $fx = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
 New-Item -ItemType Directory -Force $out | Out-Null
-foreach ($d in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','WebView2Loader.dll') { Copy-Item "$vs\Common7\IDE\PrivateAssemblies\$d" $out -Force }
+# Lo que ya es igual no se copia: así se puede compilar con la app abierta.
+function Copy-Nuevo($de, $a) { if (-not (Test-Path $a) -or (Get-FileHash $de).Hash -ne (Get-FileHash $a).Hash) { Copy-Item $de $a -Force } }
+foreach ($d in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','WebView2Loader.dll') { Copy-Nuevo "$vs\Common7\IDE\PrivateAssemblies\$d" "$out\$d" }
+New-Item -ItemType Directory -Force "$out\iconos" | Out-Null; Copy-Nuevo "$PSScriptRoot\icono.ico" "$out\iconos\principal.ico"
+Get-ChildItem "$PSScriptRoot\iconos\*.ico" | ForEach-Object { Copy-Nuevo $_.FullName "$out\iconos\$($_.Name)" }
 Copy-Item "$PSScriptRoot\pagina.js","$PSScriptRoot\interfaz.js" $out -Force
 New-Item -ItemType Directory -Force "$out\web" | Out-Null; Copy-Item "$PSScriptRoot\local.html" "$out\web" -Force
 # Para actualizar yt-dlp: cambia la versión y su suma (archivo SHA2-256SUMS de esa versión) y borra el .exe.
@@ -17,7 +21,11 @@ if (-not (Test-Path $yt)) {
   if ((Get-FileHash "$yt.nuevo" -Algorithm SHA256).Hash -ne $suma) { Remove-Item "$yt.nuevo"; throw 'yt-dlp no coincide con su suma oficial' }
   Move-Item "$yt.nuevo" $yt
 }
-Copy-Item $yt $out -Force
+Copy-Nuevo $yt "$out\yt-dlp.exe"
+# Windows no deja sobrescribir un programa abierto, pero sí cambiarle el nombre. El anterior se quita en la siguiente compilación.
+$exe = "$out\SimplyMusic.exe"; $viejo = "$out\SimplyMusic.anterior.exe"
+if (Test-Path $viejo) { Remove-Item $viejo -Force -ErrorAction SilentlyContinue }
+if ((Get-Process SimplyMusic -ErrorAction SilentlyContinue).Path -contains $exe) { Move-Item $exe $viejo; 'La app está abierta: ciérrala y ábrela para usar la nueva.' }
 & "$vs\MSBuild\Current\Bin\Roslyn\csc.exe" /nologo /target:winexe /platform:x64 /optimize "/win32icon:$PSScriptRoot\icono.ico" /codepage:65001 "/define:$(if ($beta) { 'BETA' } else { 'ESTABLE' })" "/out:$out\SimplyMusic.exe" "/lib:$fx,$fx\WPF" `
   /r:PresentationFramework.dll /r:PresentationCore.dll /r:WindowsBase.dll /r:System.Xaml.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:Microsoft.VisualBasic.dll /r:System.Drawing.dll `
   "/r:$out\Microsoft.Web.WebView2.Core.dll" "/r:$out\Microsoft.Web.WebView2.Wpf.dll" "$PSScriptRoot\SimplyMusic.cs" "$PSScriptRoot\Descargas.cs"
