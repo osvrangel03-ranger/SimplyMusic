@@ -1,5 +1,5 @@
 plugins { id 'com.android.application' }
-def numero = 8, nombre = "1.6.2"
+def numero = 9, nombre = "1.6.3"
 def firma = new Properties(); def fFirma = rootProject.file('firma/firma.properties'); if (fFirma.exists()) fFirma.withInputStream { firma.load(it) }
 android {
     namespace = 'app.simplymusic'

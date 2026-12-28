@@ -1,4 +1,4 @@
-<p align="center"><img src="pc/icono.png" width="128" alt="Icono de SimplyMusic: una corchea negra sobre un cuadrado blanco"></p>
+<p align="center"><img src="pc/icono.png" width="128" alt="Icono de SimplyMusic: una corchea negra con un carrete de cassette como cabeza, sobre un cuadrado blanco"></p>
 <h1 align="center">SimplyMusic</h1>
 
 Un reproductor ligero para **Windows** y **Android** que usa la página oficial de YouTube Music como motor y le pone una

@@ -129,7 +129,7 @@
     .bajando progress { width: 100%; height: 4px; appearance: none; border: 0; display: block; margin: 8px 0; } .bajando progress::-webkit-progress-bar { background: var(--fondo); border-radius: 2px; } .bajando progress::-webkit-progress-value { background: var(--acento); border-radius: 2px; }
     @media (max-width: 860px) { .grande.abierta { display: block; overflow-y: auto; } .grande .cola { overflow: visible; margin-top: 28px; } }
     input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--acento); } progress::-moz-progress-bar { background: var(--acento); border-radius: 2px; } .bajando progress { background: var(--fondo); }
-    .muestras { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 8px; } .muestra { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--tono); color: #fff; } .muestra svg { visibility: hidden; filter: drop-shadow(0 0 2px #000); } .muestra[aria-checked=true] { outline: 3px solid var(--texto); outline-offset: 2px; } .muestra[aria-checked=true] svg { visibility: visible; }
+    .muestras { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px 8px; } .muestra { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--tono); color: #fff; } .muestra svg { visibility: hidden; filter: drop-shadow(0 0 2px #000); } .muestra[aria-checked=true] { outline: 3px solid var(--texto); outline-offset: 2px; } .muestra[aria-checked=true] svg { visibility: visible; } .iconos .muestra { width: 56px; height: 56px; border-radius: 15px; } .iconos .muestra svg { visibility: visible; width: 100%; height: 100%; filter: none; }
     .letra.sinc { white-space: normal; padding-bottom: 40vh; user-select: none; -moz-user-select: none; } .letra.sinc button { display: block; width: 100%; padding: 7px 0; font-size: 20px; line-height: 1.4; font-weight: 500; color: var(--suave); opacity: .75; } .letra.sinc button.va { color: var(--texto); opacity: 1; font-size: 23px; } .letra.sinc .suave { margin-top: 24px; }
     .emite { display: inline-flex; align-items: center; gap: 6px; } .emite svg { width: 18px; height: 18px; } .volumen { display: flex; align-items: center; gap: 14px; padding: 6px 12px; } .hoja .volumen input { height: 4px; padding: 0; border-radius: 2px; background: linear-gradient(to right, var(--acento) var(--p, 0%), var(--tono) var(--p, 0%)); }
     /* Glassy: un solo degradado fijo detrás de todo y paneles translúcidos. Sin desenfoque en vivo, para no gastar. */
@@ -518,7 +518,7 @@
       perfil.append(tarjeta, opcion('cuenta', 'Cambiar de cuenta', salir('¿Cambiar de cuenta?', 'Se cerrará la sesión actual y podrás entrar con otra. ' + queda, true)), simply, opcion('salir', 'Cerrar sesión', salir('¿Cerrar sesión?', queda)));
       pedir('/account/account_menu', {}).then(r => { const a = buscarTodo(r, 'activeAccountHeaderRenderer')[0]; if (!a) return; quien.firstChild.textContent = texto(a.accountName); quien.lastChild.textContent = texto(a.channelHandle) || texto(a.email); const f = foto(a.accountPhoto); if (f) { const i = imagen(f); i.style.borderRadius = '50%'; cara.replaceWith(i); } }).catch(() => {});
     }
-    abrirHoja([el('h2', '', 'Menú')], el('h3', '', 'Perfil'), perfil, transmision(), el('h3', '', 'Tema'), temas, el('h3', '', 'Color'), color1, el('h3', '', 'Glassy, siempre oscuro'), color2,
+    abrirHoja([el('h2', '', 'Menú')], el('h3', '', 'Perfil'), perfil, transmision(), el('h3', '', 'Tema'), temas, el('h3', '', 'Color'), color1, el('h3', '', 'Glassy, siempre oscuro'), color2, ...(MOVIL ? [el('h3', '', 'Icono de la app'), muestraIconos(), el('p', 'suave', 'Cambia unos segundos después de salir. Si lo tenías en tu pantalla de inicio, quizá debas ponerlo otra vez.')] : []),
       ...(SIMPLY && !TV ? [el('h3', '', 'Copia de tu biblioteca'), opcion('exportar', 'Exportar', exportar, 'Guarda un archivo con tus playlists, Me gusta y guardados'), opcion('bajada', 'Importar', () => pedirApp('importar'), 'Agrega lo que falte; no borra nada')] : [])); pintarTemas();
   }
 
@@ -897,6 +897,15 @@
     b.style.background = !o ? `linear-gradient(135deg, ${c[2]}, ${c[3]})` : k === 'neutro' ? 'linear-gradient(135deg, #fff 50%, #000 50%)' : `linear-gradient(135deg, ${o[4]} 50%, ${c[4]} 50%)`; return b;
   })); m.setAttribute('role', 'radiogroup'); return m; };
 
+  // --- Icono de la app, solo en el celular. El programa lo cambia al salir.
+  let iconoApp = 'principal'; const ICONOS = { principal: 'Blanco, el principal', azul: 'Glassy azul', verde: 'Glassy verde', morado: 'Glassy morado', naranja: 'Glassy naranja', rojo: 'Glassy rojo', negro: 'Negro y plata' };
+  const muestraIconos = () => { const m = el('div', 'muestras iconos'), pintar = () => m.replaceChildren(...Object.entries(ICONOS).map(([k, nombre]) => {
+    const svg = (n, a, ...h) => { const e = document.createElementNS('http://www.w3.org/2000/svg', n); for (const x in a) e.setAttribute(x, a[x]); e.append(...h); return e; }, plata = k === 'negro', g = GLASSY['glassy-' + k]?.[1].split(' ');
+    const b = boton('muestra', () => { iconoApp = k; pedirApp('icono', { icono: k }); pintar(); m.querySelector('[aria-checked=true]').focus({ preventScroll: true }); }, svg('svg', { viewBox: '35 49 914 914' }, plata ? svg('linearGradient', { id: 'plata', gradientUnits: 'userSpaceOnUse', x1: 492, y1: 212, x2: 492, y2: 800 }, svg('stop', { offset: 0, 'stop-color': '#fff' }), svg('stop', { offset: 1, 'stop-color': '#8e9098' })) : '', svg('path', { d: window.__nota || '', fill: plata ? 'url(#plata)' : g ? '#fff' : '#0e0e10' })));
+    b.title = nombre; b.setAttribute('aria-label', nombre); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', k === iconoApp);
+    b.style.background = g ? `radial-gradient(85% 85% at 12% 12%, ${g[2]}, transparent), radial-gradient(80% 80% at 95% 95%, ${g[3]}, transparent), linear-gradient(${g[0]}, ${g[1]})` : plata ? '#0e0e10' : 'linear-gradient(135deg, #fff, #c9cbd1)'; return b;
+  })); pintar(); m.setAttribute('role', 'radiogroup'); m.setAttribute('aria-label', 'Icono de la app'); return m; };
+
   // --- Control remoto: las flechas buscan lo más cercano en esa dirección, OK toca y OK sostenido abre las opciones.
   let raizTV; const raizDe = () => raizTV;
   const capaTV = () => { const b = app.querySelector('.bienvenida'), v = [...avisos.children].reverse().find(a => a.querySelectorAll('button').length > 1); return v || (telon.classList.contains('si') ? telon.firstChild : b || (panel.classList.contains('abierta') ? null : app)); };
@@ -985,7 +994,7 @@
       if (panel.classList.contains('abierta')) pintarGrande();
     };
     puente?.addEventListener('message', ({ data: m }) => {
-      if (m.tipo === 'tema') { if (m.tema !== tema || (m.color || 'neutro') !== color) ponerTema(m.tema, m.color || 'neutro', false); } // manda lo guardado por el programa
+      if (m.tipo === 'tema') { iconoApp = m.icono || iconoApp; if (m.tema !== tema || (m.color || 'neutro') !== color) ponerTema(m.tema, m.color || 'neutro', false); } // manda lo guardado por el programa
       else if (m.tipo === 'registro') {
         reg = m; MUSICA = m.base || MUSICA; app.querySelectorAll('.renglon').forEach(r => r.cancion && ponerMarca(r)); app.querySelectorAll('.descarga').forEach(b => b.pintar()); if (vistaLocal !== null && app.querySelector('.nav.activo')?.dataset.clave === 'local') alFondo(() => verLocal(vistaLocal));
         if (!listoReg) { listoReg = true; setTimeout(buscarCambios, 3000); setInterval(buscarCambios, 30 * 60000); }

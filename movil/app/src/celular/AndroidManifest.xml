@@ -16,5 +16,24 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
         </receiver>
         <activity android:name=".Widget$Toque" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="true" />
+        <!-- Iconos para elegir en el menú. Solo hay uno activo a la vez: lo cambia Motor.aplicarIcono. -->
+        <activity-alias android:name=".IconoAzul" android:targetActivity=".Ventana" android:exported="true" android:enabled="false" android:icon="@mipmap/icono_azul">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoVerde" android:targetActivity=".Ventana" android:exported="true" android:enabled="false" android:icon="@mipmap/icono_verde">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoMorado" android:targetActivity=".Ventana" android:exported="true" android:enabled="false" android:icon="@mipmap/icono_morado">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoNaranja" android:targetActivity=".Ventana" android:exported="true" android:enabled="false" android:icon="@mipmap/icono_naranja">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoRojo" android:targetActivity=".Ventana" android:exported="true" android:enabled="false" android:icon="@mipmap/icono_rojo">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconoNegro" android:targetActivity=".Ventana" android:exported="true" android:enabled="false" android:icon="@mipmap/icono_negro">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
     </application>
 </manifest>

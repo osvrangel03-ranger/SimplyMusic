@@ -36,7 +36,7 @@ public class Fondo extends Service {
 
     private void apagarse() { if (yo == this) yo = null; hilo.removeCallbacks(apagar); stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); }
     /** Se deslizó la app en la lista de recientes. */
-    @Override public void onTaskRemoved(Intent i) { if (Motor.yo != null) Motor.yo.detener(); }
+    @Override public void onTaskRemoved(Intent i) { if (Motor.yo != null && !Motor.yo.cambiandoIcono()) Motor.yo.detener(); }
     // Android 15 limita las descargas en segundo plano a 6 horas al día.
     @Override public void onTimeout(int id, int tipo) { if (Motor.yo != null && Motor.yo.descargas != null) Motor.yo.descargas.cancelar(); if (Motor.yo == null || !Motor.yo.sonando) apagarse(); }
     @Override public void onDestroy() { if (yo == this) yo = null; hilo.removeCallbacks(apagar); super.onDestroy(); }
@@ -47,7 +47,7 @@ public class Fondo extends Service {
 
     private Notification aviso(Motor m) {
         Notification.Builder b = new Notification.Builder(this, Motor.CANAL).setSmallIcon(R.drawable.nota).setOngoing(m.sonando || m.descargando).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Pantalla.class), PendingIntent.FLAG_IMMUTABLE));
+            .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Ventana.class), PendingIntent.FLAG_IMMUTABLE));
         if (!m.hayMusica()) return b.setContentTitle("SimplyMusic").setContentText(m.descargando ? m.textoDescarga : "Listo").build();
         b.setDeleteIntent(PendingIntent.getBroadcast(this, 1, new Intent(Motor.CERRAR).setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE));
         b.setContentTitle(m.titulo).setContentText(m.artista); if (m.descargando) b.setSubText(m.textoDescarga); if (m.caratula != null) b.setLargeIcon(m.caratula);

@@ -90,8 +90,17 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - Menores: Atrás en la bienvenida, aviso si falla la exportación y arranque en la PC con `ajustes.json` vacío.
 - **Probado:** PC (los dos modos, bienvenida, sin internet y volumen), celular y TV en Firefox con teclas reales, y Chromecast simulado. **No probado:** teclado del S23, widget y cambio de aparato en Chromecast reales.
 
+## Versión 1.6.3 (2026-12-28): logo nuevo
+
+- **Logo:** corchea negra con un carrete de cassette como cabeza, sobre un cuadro de blanco a gris. Es el principal en Windows, celular y tele. El autor
+  prefería el negro con plata, pero se parecía a Metrolist: quedó como opción. Todos están en `logo/iconos.png`. El anterior era la corchea hundida.
+- **Icono a elegir, solo en el celular:** Menú, Icono de la app. Blanco (principal), glassy azul, verde, morado, naranja y rojo, y negro con plata.
+- Se aplica al salir de la app, porque al cambiarlo Android puede cerrar la pantalla; en ese caso la música sigue. En Ajustes del teléfono sale siempre el principal.
+- **Probado:** el menú en Firefox tamaño celular, que ni la tele ni la PC lo muestren, la portada, los iconos y las firmas. **No probado:** el cambio de icono en un teléfono real.
+
 ## Pendiente
 
+- [ ] 1.6.3: confirmar en el S23 que el icono cambia, que la música sigue al cambiarlo y qué pasa con el acceso de la pantalla de inicio
 - [ ] 1.6.2: confirmar el espacio en el S23, en el buscador y al nombrar una playlist
 
 - [x] 1.6: colores y temas confirmados por el autor

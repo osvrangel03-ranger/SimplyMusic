@@ -2,6 +2,7 @@ package app.simplymusic;
 
 import android.app.*;
 import android.content.*;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.media.*;
 import android.media.session.PlaybackState;
@@ -11,7 +12,7 @@ import android.util.Log;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
-import java.util.List;
+import java.util.*;
 import org.json.*;
 import org.mozilla.geckoview.*;
 
@@ -129,7 +130,7 @@ public class Motor extends Application implements Descargas.Avisar {
         if (d.has("oscuro")) { oscuro = d.getBoolean("oscuro"); guardarColores(d.optJSONObject("colores")); if (pantalla != null) pantalla.colores(); Widget.poner(this); }
         if (d.has("titulo") && d.has("id") && !d.has("accion")) { idActual = d.getString("id"); Widget.poner(this); }
         switch (d.optString("accion")) {
-            case "registro": enviar(new JSONObject().put("tipo", "tema").put("tema", tema()).put("color", color())); descargas.revisar(); biblioteca(); transmitir.repetir(); break;
+            case "registro": enviar(new JSONObject().put("tipo", "tema").put("tema", tema()).put("color", color()).put("icono", icono())); descargas.revisar(); biblioteca(); transmitir.repetir(); break;
             case "cast": transmitir.accion(d); break;
             case "teclado": if (pantalla != null) pantalla.teclado(); break;
             case "letra": { File f = archivoLetra(d.getString("id")); Object t = JSONObject.NULL; if (f.exists()) try { t = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); } catch (IOException e) { /* se busca otra vez */ } enviar(new JSONObject().put("tipo", "letra").put("id", d.getString("id")).put("texto", t)); break; }
@@ -146,11 +147,31 @@ public class Motor extends Application implements Descargas.Avisar {
             case "eliminar": descargas.eliminar(d.getString("id")); break;
             case "cancelar": descargas.cancelar(); break;
             case "tema": getSharedPreferences("ajustes", 0).edit().putString("tema", d.getString("tema")).putString("color", d.optString("color", "neutro")).apply(); break;
+            case "icono": { String i = d.getString("icono"); if (!TV && ICONOS.contains(i)) getSharedPreferences("ajustes", 0).edit().putString("icono", i).apply(); break; }
             case "sinRed": irLocal(); break;
             case "reintentar": sesion.loadUri(inicio(false)); break;
             case "salir": if (pantalla != null) pantalla.moveTaskToBack(true); break;
             case "abrirCarpeta": if (pantalla != null) pantalla.abrirCarpeta(); break;
         }
+    }
+
+    // --- Icono de la app. Cada uno es un alias del manifiesto y solo queda uno activo. Se cambia al salir, porque Android puede cerrar la pantalla al hacerlo.
+    private static final List<String> ICONOS = List.of("principal", "azul", "verde", "morado", "naranja", "rojo", "negro"); private long iconoCuando = -60000;
+    private String icono() { return getSharedPreferences("ajustes", 0).getString("icono", "principal"); }
+    /** Android avisa del cambio hasta 10 s después. Si por eso cierra la pantalla, la música sigue. */
+    boolean cambiandoIcono() { return SystemClock.elapsedRealtime() - iconoCuando < 15000; }
+    void aplicarIcono() {
+        if (TV) return; PackageManager p = getPackageManager(); String elegido = icono(); ComponentName nuevo = null; List<ComponentName> viejos = new ArrayList<>();
+        for (String i : ICONOS) {
+            ComponentName c = new ComponentName(this, "app.simplymusic." + (i.equals("principal") ? "Pantalla" : "Icono" + Character.toUpperCase(i.charAt(0)) + i.substring(1))); int e = p.getComponentEnabledSetting(c);
+            boolean activo = e == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (e == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && i.equals("principal"));
+            if (i.equals(elegido)) { if (!activo) nuevo = c; } else if (activo) viejos.add(c);
+        }
+        if (nuevo == null && viejos.isEmpty()) return; iconoCuando = SystemClock.elapsedRealtime();
+        try { // primero se activa el nuevo: nunca debe quedar la app sin icono
+            if (nuevo != null) p.setComponentEnabledSetting(nuevo, PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            for (ComponentName c : viejos) p.setComponentEnabledSetting(c, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
+        } catch (RuntimeException e) { Log.w("SimplyMusic", "icono", e); }
     }
 
     // Letras de canciones descargadas, para verlas sin internet.

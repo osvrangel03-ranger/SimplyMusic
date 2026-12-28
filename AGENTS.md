@@ -18,7 +18,8 @@ estado, las decisiones y lo que falta. Las ideas para las próximas versiones es
 | `…/Descargas.java` | Lo mismo que `Descargas.cs`. **Si cambias uno, cambia el otro**, salvo las carpetas por playlist, que solo existen en Windows |
 | `…/ServidorLocal.java` | Sirve la música y la página sin internet en 127.0.0.1, con una clave que cambia en cada arranque |
 | `movil/app/src/main/assets/ext/` | Extensión de GeckoView: `fondo.js` (bloqueos), `puente.js` e `inicio.js` (mensajes y modo celular) |
-| `pc/icono.py` | Genera el icono |
+| `pc/icono.py` | Genera todos los iconos (Windows, Android y los que se eligen en el celular) y el trazo `NOTA` de `pagina.js`. Después corre `logo/banner.py`, el banner de la tele |
+| `…/Ventana.java` | La pantalla que Android abre. `.Pantalla` y `.IconoAzul`, etc. son alias del manifiesto, uno por icono: **no les cambies el nombre**, el teléfono los recuerda. Para abrir la app desde el código usa `Ventana.class` |
 
 `pagina.js` e `interfaz.js` se editan solo en `pc/`; Gradle los copia a la extensión de Android al compilar.
 
@@ -26,8 +27,8 @@ estado, las decisiones y lo que falta. Las ideas para las próximas versiones es
 
 La interfaz manda `{accion, …}`: `registro`, `bajar`, `sincronizar`, `soltar`, `eliminar`, `cancelar`, `tema`, `sinRed`,
 `reintentar`, `abrirCarpeta`, `guardarBiblioteca`, `exportar`, `importar`, `cerrarSesion`, `modo`, `compartir`, `letra` y `guardarLetra`, `cambiarCarpeta` (PC),
-`salir` (Android), `cast` (celular, con `que`: `buscar`, `conectar`, `cargar`, `fila`, `tocar`, `pausa`, `sig`, `ant`, `ir`, `vol`, `soltar`) y `teclado` (TV). También manda sus colores ya resueltos, para la ventana y el widget.
-El programa contesta `{tipo, …}`: `registro`, `biblioteca`, `importado`, `avance`, `mensaje`, `tema` (manda el guardado por el programa), `letra`, y en Android `atras`, `pausar`, `seguir` (widget), `aparatos` y `cast`.
+`salir` (Android), `icono` (celular), `cast` (celular, con `que`: `buscar`, `conectar`, `cargar`, `fila`, `tocar`, `pausa`, `sig`, `ant`, `ir`, `vol`, `soltar`) y `teclado` (TV). También manda sus colores ya resueltos, para la ventana y el widget.
+El programa contesta `{tipo, …}`: `registro`, `biblioteca`, `importado`, `avance`, `mensaje`, `tema` (manda el guardado por el programa y, en Android, el icono), `letra`, y en Android `atras`, `pausar`, `seguir` (widget), `aparatos` y `cast`.
 
 ## Reglas que no se rompen
 

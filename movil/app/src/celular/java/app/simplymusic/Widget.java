@@ -54,7 +54,7 @@ public class Widget extends AppWidgetProvider {
         v.setInt(R.id.w_circulo, "setColorFilter", acento); v.setImageViewResource(R.id.w_tocar, suena ? R.drawable.pausa : R.drawable.tocar); v.setInt(R.id.w_tocar, "setColorFilter", sobre); v.setContentDescription(R.id.w_tocar, suena ? "Pausa" : "Reproducir");
         v.setOnClickPendingIntent(R.id.w_boton, toque(c, suena ? "pausa" : "tocar")); if (diseno != R.layout.widget_chico) { v.setInt(R.id.w_sig, "setColorFilter", texto); v.setOnClickPendingIntent(R.id.w_sig, toque(c, "sig")); }
         if (!encima) { v.setInt(R.id.w_ant, "setColorFilter", texto); v.setOnClickPendingIntent(R.id.w_ant, toque(c, "ant")); }
-        v.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(c, 9, new Intent(c, Pantalla.class), PendingIntent.FLAG_IMMUTABLE)); return v;
+        v.setOnClickPendingIntent(android.R.id.background, PendingIntent.getActivity(c, 9, new Intent(c, Ventana.class), PendingIntent.FLAG_IMMUTABLE)); return v;
     }
     private static PendingIntent toque(Context c, String orden) { return PendingIntent.getActivity(c, orden.hashCode(), new Intent(c, Toque.class).setAction(orden).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION), PendingIntent.FLAG_IMMUTABLE); }
 
@@ -62,7 +62,7 @@ public class Widget extends AppWidgetProvider {
     public static class Toque extends android.app.Activity {
         @Override protected void onCreate(Bundle b) {
             super.onCreate(b); String o = String.valueOf(getIntent().getAction());
-            if (Motor.yo != null && Motor.yo.puedeSonar()) Motor.yo.orden(o); else startActivity(new Intent(this, Pantalla.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("tocar", o.equals("pausa") ? null : getSharedPreferences("widget", 0).getString("id", null)));
+            if (Motor.yo != null && Motor.yo.puedeSonar()) Motor.yo.orden(o); else startActivity(new Intent(this, Ventana.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("tocar", o.equals("pausa") ? null : getSharedPreferences("widget", 0).getString("id", null)));
             finish();
         }
     }

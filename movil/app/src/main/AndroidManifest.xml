@@ -10,10 +10,13 @@
     <!-- allowBackup=false: la sesión de Google no debe salir del teléfono en una copia de seguridad. -->
     <application android:name=".Motor" android:label="@string/nombre" android:icon="@mipmap/icono" android:theme="@style/Tema"
         android:allowBackup="false" android:requestLegacyExternalStorage="true" android:networkSecurityConfig="@xml/red">
-        <activity android:name=".Pantalla" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
+        <activity android:name=".Ventana" android:exported="false" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection|navigation">
-            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
+        <!-- Icono principal. No cambiar este nombre ni el de los demás: el teléfono los recuerda. -->
+        <activity-alias android:name=".Pantalla" android:targetActivity=".Ventana" android:exported="true" android:icon="@mipmap/icono">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
         <service android:name=".Fondo" android:exported="false" android:foregroundServiceType="mediaPlayback|dataSync" />
     </application>
 </manifest>

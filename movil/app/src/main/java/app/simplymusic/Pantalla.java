@@ -36,9 +36,13 @@ public class Pantalla extends Activity {
         }
     }
 
+    // El icono elegido se pone al salir a la pantalla de inicio; no al apagar la pantalla ni al abrir otra app desde aquí.
+    private boolean afuera; @Override protected void onResume() { super.onResume(); afuera = false; }
+    @Override protected void onStop() { super.onStop(); if (!afuera && !isChangingConfigurations() && getSystemService(PowerManager.class).isInteractive()) motor.aplicarIcono(); }
+    @Override public void startActivityForResult(Intent i, int cual, Bundle o) { afuera = true; super.startActivityForResult(i, cual, o); }
     @Override public void onBackPressed() { motor.atras(); } // Android 12 y anteriores
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); colores(); }
-    @Override protected void onDestroy() { if (motor.pantalla == this) motor.pantalla = null; vista.releaseSession(); if (isFinishing()) motor.detener(); super.onDestroy(); } // si solo Android la recicla, la música sigue
+    @Override protected void onDestroy() { if (motor.pantalla == this) motor.pantalla = null; vista.releaseSession(); if (isFinishing() && !motor.cambiandoIcono()) motor.detener(); super.onDestroy(); } // si solo Android la recicla, la música sigue
 
     // Arriba queda la barra de estado y abajo la de gestos: cada una toma el color de lo que tiene junto.
     void colores() {
