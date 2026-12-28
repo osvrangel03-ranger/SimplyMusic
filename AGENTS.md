@@ -1,7 +1,7 @@
 # Guía para continuar SimplyMusic
 
 Para cualquier persona o agente de IA que retome el proyecto. Lee esto y después [PROGRESO.md](PROGRESO.md), que tiene el
-estado, las decisiones y lo que falta. Las ideas para las próximas versiones están en [SIGUIENTES.md](SIGUIENTES.md); la 1.5 es la estable. El código, los comentarios y los textos de la app están en español.
+estado, las decisiones y lo que falta. Las ideas para las próximas versiones están en [SIGUIENTES.md](SIGUIENTES.md); la 1.6.3 es la estable. El código, los comentarios y los textos de la app están en español.
 
 ## Mapa
 
@@ -66,7 +66,7 @@ Para Chromecast, `Cast.java` se compila y se prueba en la PC contra un aparato s
 
 ## Versión experimental
 
-La estable es la 1.6.1: `pc/app` en Windows, `app.simplymusic` en el celular y `app.simplymusic.tv` en la tele. Para probar algo nuevo sin tocarla:
+La estable es la 1.6.3: `pc/app` en Windows, `app.simplymusic` en el celular y `app.simplymusic.tv` en la tele. Para probar algo nuevo sin tocarla:
 
 - **Windows:** `pc\compilar.ps1 -beta` crea `pc/beta`, con otra sesión y otra carpeta de música.
 - **Celular:** en la rama `experimental`, agrega `applicationIdSuffix = '.beta'` al sabor `celular` y pon "SimplyMusic Beta" en `movil/app/src/celular/res/values/nombre.xml`.
@@ -77,6 +77,11 @@ La estable es la 1.6.1: `pc/app` en Windows, `app.simplymusic` en el celular y `
 Sin `movil/firma/`, el APK se firma con la llave de pruebas de Android. Para usar una propia, crea `movil/firma/simplymusic.jks`
 con el alias `simplymusic` y `movil/firma/firma.properties` con la línea `clave=…`. Android solo actualiza una app instalada si
 la firma es la misma: guarda un respaldo privado de esa carpeta. En cada versión sube `numero` y `nombre` en `movil/app/build.gradle`.
+
+## Publicar una versión
+
+Los descargables van en GitHub Releases, con la etiqueta `v` y el número: los dos APK y un `.zip` de Windows.
+El `.zip` se arma con `pc\compilar.ps1 -out <carpeta vacía>`, **nunca desde `pc/app`**, porque ahí está `datos/` con la sesión. Lleva también `LICENSE`, `CREDITOS.md` y la licencia de WebView2.
 
 ## Si algo deja de funcionar
 

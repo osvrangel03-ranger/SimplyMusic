@@ -7,6 +7,16 @@ interfaz propia: minimalista, en blanco o negro, sin anuncios y con tu música d
 *A lightweight Windows and Android player that runs the official YouTube Music web app underneath a clean interface of its
 own, with offline downloads. Documentation is in Spanish.*
 
+## Descargar
+
+La versión estable es la **1.6.3**. Las anteriores están en [Releases](https://github.com/osvrangel03-ranger/SimplyMusic/releases).
+
+| Aparato | Archivo | Necesita |
+| --- | --- | --- |
+| Celular Android | [SimplyMusic-1.6.3.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.6.3/SimplyMusic-1.6.3.apk) | 64 bits, Android 8 o más nuevo |
+| Windows | [SimplyMusic-Windows-1.6.3.zip](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.6.3/SimplyMusic-Windows-1.6.3.zip) | Windows 10 u 11 de 64 bits. Para descargar música, también Node y FFmpeg |
+| Android TV | [SimplyMusic-TV-1.6.3.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.6.3/SimplyMusic-TV-1.6.3.apk) | Android 8 o más nuevo |
+
 ## Qué hace
 
 - Tiene dos modos, que se eligen al abrirla por primera vez y se cambian en el menú:
@@ -14,7 +24,7 @@ own, with offline downloads. Documentation is in Spanish.*
   - **Modo Simply:** sin cuenta. Tus playlists, Me gusta y biblioteca se guardan solo en tu dispositivo, y se pueden exportar e importar.
 - Deja presionada una canción o playlist (o usa clic derecho en la PC) para ver sus opciones: mix, fila, guardar, compartir y más.
 - Explora por género y sigue la letra línea por línea, con [LRCLIB](https://lrclib.net). Si no está ahí, muestra la de YouTube Music.
-- Nueve colores para el tema claro u oscuro y siete temas glassy.
+- Nueve colores para el tema claro u oscuro, siete temas glassy y siete iconos para elegir en la PC y el celular.
 - En Android: widget para la pantalla de inicio y Chromecast con tu música descargada. También hay una versión para Android TV, sin descargas ni Chromecast.
 - **Solo cambia tu cuenta cuando tú lo pides.** En Modo Simply, esas peticiones están bloqueadas. Suscripciones y subidas lo están siempre.
 - Descarga canciones y playlists a una carpeta normal, y no vuelve a bajar lo que ya está. En Windows, cada playlist tiene su propia carpeta.

@@ -1,7 +1,7 @@
 # SimplyMusic: estado y decisiones
 
 - **Estado:** en uso en Windows y en Android (Samsung S23) desde el 2026-12-25. Código abierto bajo GPL-3.0
-- **Versión estable:** 1.6.1 (etiqueta `v1.6.1-estable`), aprobada por el autor el 2026-12-26. La anterior es la 1.5 (`v1.5-estable`)
+- **Versión estable:** 1.6.3 (etiqueta `v1.6.3-estable`), aprobada por el autor el 2026-12-28. La anterior es la 1.6.1 (`v1.6.1-estable`)
 - **Para retomarlo:** empieza por [AGENTS.md](AGENTS.md). Ideas y cómo hacerlas: [SIGUIENTES.md](SIGUIENTES.md)
 - **Inicio:** 2026-12-25
 
@@ -90,7 +90,7 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - Menores: Atrás en la bienvenida, aviso si falla la exportación y arranque en la PC con `ajustes.json` vacío.
 - **Probado:** PC (los dos modos, bienvenida, sin internet y volumen), celular y TV en Firefox con teclas reales, y Chromecast simulado. **No probado:** teclado del S23, widget y cambio de aparato en Chromecast reales.
 
-## Versión 1.6.3 (2026-12-28): logo nuevo
+## Versión 1.6.3 (2026-12-28): logo nuevo, estable
 
 - **Logo:** corchea negra con un carrete de cassette como cabeza, sobre un cuadro de blanco a gris. Es el principal en Windows, celular y tele. El autor
   prefería el negro con plata, pero se parecía a Metrolist: quedó como opción. Todos están en `logo/iconos.png`. El anterior era la corchea hundida.
@@ -101,8 +101,8 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 
 ## Pendiente
 
-- [ ] 1.6.3: confirmar en el S23 que el icono cambia, que la música sigue al cambiarlo y qué pasa con el acceso de la pantalla de inicio
-- [ ] 1.6.2: confirmar el espacio en el S23, en el buscador y al nombrar una playlist
+- [x] 1.6.3 y 1.6.2: el autor las aprobó en su S23 y en su PC (icono, espacio en el buscador)
+- [ ] 1.6.2: escribir con espacios en una tele real
 
 - [x] 1.6: colores y temas confirmados por el autor
 - [x] 1.6.1: widget de una fila en el S23
