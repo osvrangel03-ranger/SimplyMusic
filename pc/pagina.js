@@ -13,6 +13,8 @@
   hoja.replaceSync(`html:not(.vista-oficial) { overflow: hidden !important; background: ${oscuro ? '#000' : '#fff'} !important; }
     html:not(.vista-oficial) body { background: transparent !important; }
     html:not(.vista-oficial) body > *:not(#nuestra-interfaz), html:not(.vista-oficial) body > *:not(#nuestra-interfaz) * { visibility: hidden !important; }
+    /* Detrás de nuestra interfaz, la portada y la cola oficiales ni se acomodan ni cargan sus imágenes. */
+    html:not(.vista-oficial) ytmusic-app-layout > #content, html:not(.vista-oficial) ytmusic-player-queue { display: none !important; }
     #nuestra-portada { position: fixed; inset: 0; z-index: 2147483001; display: grid; place-content: center; justify-items: center; gap: 20px; background: ${oscuro ? '#000' : '#fff'}; color: ${oscuro ? '#fff' : '#111'}; font: 500 30px Roboto, 'Segoe UI', sans-serif; }`);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, hoja];
   const portada = document.createElement('div'); portada.id = 'nuestra-portada'; 
@@ -29,7 +31,7 @@
     if (!window.nuestro?.raiz || (document.documentElement.classList.contains('vista-oficial') && e.target?.id !== 'nuestra-interfaz')) return;
     e.stopImmediatePropagation(); window.nuestro.tecla(e);
   }, true);
-  if (LOCAL) return; // sin internet no hay página oficial que limpiar
+  if (LOCAL || window.__ligera) return; // sin internet, o con la página ligera de Android, no hay página oficial que limpiar
   // Si nuestra interfaz no llega a cargar, se muestra la página oficial en vez de dejarte sin música.
   setTimeout(() => { if (!window.nuestro?.raiz) { portada.remove(); document.documentElement.classList.add('vista-oficial'); hoja.insertRule('ytmusic-app { margin-left: 0 !important; width: 100% !important; }'); } }, 20000);
 
@@ -48,6 +50,21 @@
     JSON.parse = function () { return limpiar(parse.apply(this, arguments)); };
     const json = Response.prototype.json;
     Response.prototype.json = function () { return json.apply(this, arguments).then(limpiar); };
+  }
+
+  // Un momento después de empezar una canción, la página pide "lo que sigue". Si para entonces ya se tocó otra, esa respuesta caía sobre la nueva:
+  // tardaba 3 s en sonar y la cola quedaba vacía. Al tocar otra canción se cancela lo que siga pendiente de la anterior.
+  let pendientes = new AbortController(); const traer = window.fetch;
+  window.fetch = function (que, como) {
+    if (!/\/youtubei\/v1\/next\b/.test(que?.url || que)) return traer.apply(this, arguments);
+    return traer.call(this, que, { ...como, signal: AbortSignal.any([pendientes.signal, como?.signal || que.signal].filter(Boolean)) });
+  };
+
+  // La cola oficial nunca se ve, pero al empezar cada canción dibujaba 50 renglones con sus menús y congelaba el celular más de un segundo.
+  // Ahora esos renglones existen, pero sin contenido. Nuestra cola lee los datos del almacén de la página, no de ellos.
+  if (LIGERO) {
+    const definir = customElements.define;
+    customElements.define = function (nombre, clase, mas) { return definir.call(this, nombre, nombre === 'ytmusic-player-queue-item' ? class extends clase { connectedCallback() { } disconnectedCallback() { } } : clase, mas); };
   }
 
   // 2. Oculta lo que reemplaza nuestra interfaz.
@@ -88,7 +105,7 @@
       e.classList.toggle('solo-lectura', edita.test(d) || (/menu/i.test(e.tagName) && iconosEdita.test((o.icon || o.defaultIcon)?.iconType || '')));
     }
   };
-  if (LIGERO) document.addEventListener('click', () => { for (const t of [0, 80, 300, 800]) setTimeout(ocultarEdicion, t); }, true);
+  if (LIGERO) document.addEventListener('click', () => { if (document.documentElement.classList.contains('vista-oficial')) for (const t of [0, 80, 300, 800]) setTimeout(ocultarEdicion, t); }, true);
 
   // 3. Órdenes que manda la ventana.
   const $ = s => document.querySelector(s);
@@ -97,6 +114,7 @@
     new CustomEvent('yt-navigate', { bubbles: true, composed: true, detail: { endpoint } }));
   window.nuestro = {
     alternar() { const p = rep(); if (p) p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo(); },
+    otraCancion() { pendientes.abort(); pendientes = new AbortController(); },
     tocar() { rep()?.playVideo?.(); },
     pausar() { rep()?.pauseVideo?.(); },
     siguiente() { $('ytmusic-player-bar .next-button')?.click(); },
@@ -111,7 +129,7 @@
   // 4. Informa el estado y atiende lo que se escape.
   let calidad = '';
   setInterval(() => {
-    estilo(); if (LIGERO) ocultarEdicion();
+    estilo(); if (LIGERO && document.documentElement.classList.contains('vista-oficial')) ocultarEdicion(); // lo demás del tiempo esos menús no se ven
     const p = rep(); const listo = p && p.getPlayerState;
     const anuncio = !!(p && p.classList.contains('ad-showing'));
     if (LIGERO && anuncio) {

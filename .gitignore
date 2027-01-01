@@ -21,5 +21,7 @@ movil/app/build/
 movil/local.properties
 movil/app/src/main/assets/ext/pagina.js
 movil/app/src/main/assets/ext/interfaz.js
+movil/app/src/main/assets/ext/ligera.js
+movil/app/src/main/assets/ext/insertado.js
 movil/app/src/main/assets/web/
 __pycache__/

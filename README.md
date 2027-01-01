@@ -9,13 +9,13 @@ own, with offline downloads. Documentation is in Spanish.*
 
 ## Descargar
 
-La versión estable es la **1.6.3**. Las anteriores están en [Releases](https://github.com/osvrangel03-ranger/SimplyMusic/releases).
+La versión estable es la **1.7.0**. Las anteriores están en [Releases](https://github.com/osvrangel03-ranger/SimplyMusic/releases).
 
 | Aparato | Archivo | Necesita |
 | --- | --- | --- |
-| Celular Android | [SimplyMusic-1.6.3.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.6.3/SimplyMusic-1.6.3.apk) | 64 bits, Android 8 o más nuevo |
-| Windows | [SimplyMusic-Windows-1.6.3.zip](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.6.3/SimplyMusic-Windows-1.6.3.zip) | Windows 10 u 11 de 64 bits. Para descargar música, también Node y FFmpeg |
-| Android TV | [SimplyMusic-TV-1.6.3.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.6.3/SimplyMusic-TV-1.6.3.apk) | Android 8 o más nuevo |
+| Celular Android | [SimplyMusic-1.7.0.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.0/SimplyMusic-1.7.0.apk) | 64 bits, Android 8 o más nuevo |
+| Windows | [SimplyMusic-Windows-1.7.0.zip](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.0/SimplyMusic-Windows-1.7.0.zip) | Windows 10 u 11 de 64 bits. Para descargar música, también Node y FFmpeg |
+| Android TV | [SimplyMusic-TV-1.7.0.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.0/SimplyMusic-TV-1.7.0.apk) | Android 8 o más nuevo |
 
 ## Qué hace
 
@@ -34,14 +34,16 @@ La versión estable es la **1.6.3**. Las anteriores están en [Releases](https:/
 
 ## Cómo funciona
 
-La página oficial se encarga de la conexión y la reproducción. SimplyMusic la oculta, le quita los anuncios y dibuja su
-interfaz encima. No imita el protocolo de YouTube, así que hay menos piezas que se rompen cuando algo cambia.
+En Windows, la página oficial se encarga de la conexión y la reproducción. SimplyMusic la oculta, le quita los anuncios y
+dibuja su interfaz encima. En Android, para gastar menos memoria, pide los datos a YouTube Music con una página propia casi
+vacía, y la música la pone el reproductor oficial de YouTube, que hace sus propias comprobaciones.
 
 | | Windows | Android |
 | --- | --- | --- |
-| Motor | WebView2 | GeckoView |
+| Motor | WebView2 | WebView del sistema |
 | Programa | C# (WPF) | Java |
-| Interfaz | `pc/pagina.js` y `pc/interfaz.js` | Los mismos archivos |
+| Página | La oficial, oculta (`pc/pagina.js`) | Una ligera propia con el reproductor oficial insertado (`pc/ligera.js`) |
+| Interfaz | `pc/interfaz.js` | El mismo archivo |
 | Descargas | yt-dlp | youtubedl-android (yt-dlp) |
 
 ## Compilar

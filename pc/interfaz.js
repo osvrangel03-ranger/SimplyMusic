@@ -53,7 +53,11 @@
   const CSS_TV = `
     .app { font-size: 16px; } .suave { font-size: 14px; } .lado { padding: 20px 14px 12px 22px; } .centro { padding: 28px 36px; } .barra { padding: 0 32px 0 20px; } .barra .derecha input, .barra .derecha > svg { display: none; }
     button:focus, input:focus { outline: 3px solid var(--texto); outline-offset: 2px; } .nav:focus, .fila:focus, .mia:focus, .opcion:focus { outline-offset: -3px; } .ficha:focus { outline-offset: -2px; background: var(--panel); } .fila:focus, .opcion:focus { background: var(--tono); }
-    .nav:hover:not(.activo), .fila:hover:not(:focus):not(.suena), .ficha:hover:not(:focus), .mia:hover:not(:focus) { background: none; } .renglon, .fila { content-visibility: visible; } .carril { scrollbar-width: none; }`;
+    .nav:hover:not(.activo), .fila:hover:not(:focus):not(.suena), .ficha:hover:not(:focus), .mia:hover:not(:focus) { background: none; } .renglon, .fila { content-visibility: visible; } .carril { scrollbar-width: none; }
+    .barra { height: 96px; } .lado, .centro { bottom: 96px; } .grande { inset: 0 0 96px; } .barra .principal { width: 48px; height: 48px; } .barra .principal svg { width: 30px; height: 30px; } .mandos { gap: 22px; } .redondo:focus { background: var(--tono); } .redondo.principal:focus { background: var(--acento); outline-offset: 3px; }
+    .barra input[type=range]:focus { height: 8px; } .tapa img { width: min(100%, 44vh); margin-bottom: 10px; } .grande { padding: 28px 48px 16px; } .grande > button { display: none; } .tapa .botones button { margin-top: 4px; }
+    .fila { position: relative; } .fila.suena::after { content: ''; position: absolute; left: 8px; top: 8px; width: 44px; height: 44px; border-radius: 10px; background: rgba(0,0,0,.55) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E") center/28px no-repeat; }
+    .sonando .fila.suena::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23fff'%3E%3Cpath d='M6 19h4V5H6zm8-14v14h4V5z'/%3E%3C/svg%3E"); }`;
   const CSS = `
     :host { all: initial; }
     .app { --fondo:#fff; --panel:#f3f3f3; --tono:#e4e4e4; --texto:#111; --suave:#5c5c5c; --acento:#111; --sobre:#fff;
@@ -242,10 +246,11 @@
   const revisarRed = async () => { if (!await hayRed() && !seVa && !await hayRed() && !seVa) pedirApp('sinRed'); };
   const falla = async (turno, x, clave, ver) => {
     const caida = sinRed() || !await hayRed(); if (turno !== actual) return; if (caida) return sinInternet(clave, ver); console.warn('interfaz', x);
+    if (window.__ligera) return conBurbujas(el('h1', '', 'No pude cargar esta pantalla'), el('p', 'suave', 'La música sigue funcionando.'), boton('lleno', () => ver(), 'Reintentar'));
     conBurbujas(el('h1', '', 'No pude cargar esta pantalla'), el('p', 'suave', 'La música sigue funcionando. Puedes verla en la página oficial.'), boton('lleno', () => { ir({ browseEndpoint: { browseId: 'FEmusic_home' } }); oficial(); }, 'Abrir página oficial'));
   };
   const fila = (c, tocar, desde) => {
-    const b = boton('fila', () => typeof tocar === 'function' ? tocar() : tocarYT({ videoId: c.id, ...((tocar || c.lista) && { playlistId: tocar || c.lista }) }), imagen(c.foto),
+    const b = boton('fila', () => { tocada = c; try { typeof tocar === 'function' ? tocar() : tocarYT({ videoId: c.id, ...((tocar || c.lista) && { playlistId: tocar || c.lista }) }); } finally { tocada = null; } }, imagen(c.foto),
       el('div', '', el('div', 'corta', c.titulo), el('div', 'corta suave', c.artista)), icono('listo'), el('span', 'suave', c.dura));
     b.children[2].classList.add('ya'); b.dataset.id = c.id; b.classList.toggle('suena', c.id === sonando); alPresionar(b, () => opciones(c, desde));
     const r = el('div', 'renglon', b); r.cancion = c; ponerMarca(r); return r;
@@ -624,8 +629,8 @@
   }
 
   function atras() {
-    const a = avisos.lastElementChild, clave = marcada();
-    if (telon.classList.contains('si')) cerrarHoja(); else if (a) a.remove(); else if (app.querySelector('.bienvenida')) pedirApp('salir'); else if (panel.classList.contains('abierta')) grande(false);
+    const a = avisos.lastElementChild, clave = marcada(), enBarra = !!raizDe()?.activeElement?.closest('.barra'), enInicio = clave === 'explorar' && !generoActual && !LOCAL;
+    if (telon.classList.contains('si')) cerrarHoja(); else if (a) a.remove(); else if (app.querySelector('.bienvenida')) pedirApp('salir'); else if (panel.classList.contains('abierta')) grande(false); else if (TV && enBarra && !enInicio && alcanzables().includes(volverA)) enfocar(volverA); else if (TV && enInicio && !enBarra && ahoraSuena) { anotarFoco(); aPausa(); }
     else if (clave === 'local' && vistaLocal) verLocal(); else if (!clave && padre && centro.querySelector('.pagina')) padre(); else if (!clave && raizVista && centro.querySelector('.cabeza')) raizVista();
     else if (TV && LOCAL) pedirApp('salir'); else if (LOCAL ? clave !== 'local' : clave !== 'explorar' || generoActual) LOCAL ? verLocal() : verExplorar(); else pedirApp('salir');
   }
@@ -737,9 +742,38 @@
   }
   const transmision = () => aparatos.length || emision ? opcion('cast', emision ? 'Transmitiendo a ' + emision.nombre : 'Transmitir', () => setTimeout(abrirCast, 0), emision ? 'Volumen y desconectar' : 'Chromecast y bocinas en tu Wi-Fi, con música descargada') : null;
 
+  let tocada = null, esperada = null; // tocada: la canción de la fila que se acaba de tocar. esperada: ya se pidió y todavía no empieza.
+  // Al tocar otra canción la página borra su cola. Aquí se recuerda lo que sonaba, para que Anterior pueda volver.
+  const historial = []; let origen = null, volviendo = false; // origen: la playlist de la app que está en la cola
+  const recordarActual = () => {
+    const id = ahoraSuena?.id; if (volviendo || !id || esperada) return; const o = origen, l = lista, i = pos, playlistId = new URLSearchParams(location.search).get('list');
+    historial.push({ id, c: { ...ahoraSuena }, volver: modo === 'local' ? () => tocarLocal(l, i) : o?.some(c => c.id === id) ? () => tocarPropia(o, o.findIndex(c => c.id === id)) : () => tocarYT({ videoId: id, ...(playlistId && { playlistId }) }) }); if (historial.length > 50) historial.shift();
+  };
+  const volver = () => { let h; do h = historial.pop(); while (h && h.id === ahoraSuena?.id); if (!h) return false; volviendo = true; tocada = h.c; try { h.volver(); } finally { volviendo = false; tocada = null; } return true; };
+  // La página conserva la posición de la cola anterior: con una de un solo elemento podía seguir en el cuarto, y Anterior no hacía nada.
+  const posCola = () => {
+    const s = colaPagina(), q = s?.getState().queue; if (!q?.items.length) return 0; if (q.selectedItemIndex < q.items.length) return q.selectedItemIndex;
+    const id = document.getElementById('movie_player')?.getVideoData?.().video_id, i = q.items.findIndex(x => enItem(x) === id); if (i < 0) return 0; s.dispatch({ type: 'SET_INDEX', payload: i }); return i;
+  };
+  // Lo mismo que hace la página al tocar un renglón de su cola: si era una sugerencia, primero pasa a la cola.
+  const tocarDeCola = e => {
+    const s = colaPagina(), q = s?.getState().queue, { k, data: { videoId: id } } = e; if (!q || !id) return; esperada = null;
+    if (enItem(q.items[k]) === id) return void s.dispatch({ type: 'SET_INDEX', payload: k });
+    const x = q.automixItems[k - q.items.length], y = enItem(x) === id ? x : q.automixItems.find(z => enItem(z) === id), j = q.items.findIndex(z => enItem(z) === id);
+    if (y) { s.dispatch({ type: 'SHIFT_AUTOPLAY_ITEMS', payload: [y] }); s.dispatch({ type: 'SET_INDEX', payload: s.getState().queue.items.length - 1 }); } else if (j >= 0) s.dispatch({ type: 'SET_INDEX', payload: j }); else tocarYT({ videoId: id });
+  };
+  // La cola se mueve directamente, sin pasar por el botón oculto de la página. Ese queda para cuando ya no hay nada más en la cola.
+  const siguienteYT = () => {
+    const i = posCola(), q = colaPagina()?.getState().queue, hay = q && !esperada && q.items.length && enCola().find(e => e.k > i); if (hay) tocarDeCola(hay); else yt.siguiente?.();
+  };
+  const anteriorYT = () => { if (esperada) return void volver(); const i = posCola(); if (mando.ahora() > 4) yt.irA?.(0); else if (i > 0) colaPagina().dispatch({ type: 'SET_INDEX', payload: i - 1 }); else if (!volver()) yt.irA?.(0); };
+  const anteriorLocal = () => { if (audio.currentTime <= 4 && lista.slice(0, pos).some(id => reg.canciones[id])) saltar(-1); else if (audio.currentTime > 4 || !volver()) audio.currentTime = 0; };
   const tocarEn = endpoint => {
     if (emision) { const id = endpoint.watchEndpoint?.videoId; if (id && reg.canciones[id]) return tocarLocal([id], 0); const f = id && [...centro.querySelectorAll('.renglon')].find(x => x.cancion?.id === id)?.cancion; return void noDescargada(f); }
-    turnoCola++; audio.pause(); modo = 'yt'; ir(endpoint); }, tocarYT = watchEndpoint => tocarEn({ watchEndpoint });
+    recordarActual(); const antes = modo === 'yt' ? document.getElementById('movie_player')?.getVideoData?.().video_id || '' : ''; turnoCola++; audio.pause(); modo = 'yt'; origen = null;
+    // La barra cambia en cuanto se toca, aunque el internet tarde. Si la página no hace caso, se le pide otra vez.
+    const c = tocada; esperada = c && c.id !== antes ? { antes, titulo: navigator.mediaSession.metadata?.title, endpoint, t: Date.now(), veces: 1 } : null; if (esperada) pintar({ id: c.id, titulo: c.titulo, artista: c.artista, caratula: c.foto, estado: 3, seg: 0, dura: 0, vol: -1 });
+    yt.otraCancion?.(); ir(endpoint); }, tocarYT = watchEndpoint => tocarEn({ watchEndpoint });
   const colaPagina = () => $('#queue')?.queue?.store?.store;
   const pedirCola = async (que, donde) => { const r = await pedir('/music/get_queue', { queueContextParams: colaPagina()?.getState().queue.queueContextParams, queueInsertPosition: donde, ...que }); return (r.queueDatas || []).map(x => x.content).filter(enItem); };
   // Agrega después de la que suena, o al final. Con música local, la fila es la nuestra.
@@ -754,10 +788,10 @@
     if (!items.length) throw Error('cola vacía'); const s = colaPagina(), q = s.getState().queue;
     s.dispatch({ type: 'ADD_ITEMS', payload: { nextQueueItemId: q.nextQueueItemId, index: luego ? q.selectedItemIndex + 1 : q.items.length, items, shuffleEnabled: false, shouldAssignIds: true } }); bien();
   }
-  const enItem = x => (x?.playlistPanelVideoRenderer || x?.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer)?.videoId;
+  const renglonDe = x => x?.playlistPanelVideoRenderer || x?.playlistPanelVideoWrapperRenderer?.primaryRenderer?.playlistPanelVideoRenderer, enItem = x => renglonDe(x)?.videoId;
   async function tocarPropia(cs, i) {
     if (emision) { if (!reg.canciones[cs[i].id]) return noDescargada(cs[i]); const hay = cs.filter(c => reg.canciones[c.id]).map(c => c.id); return tocarLocal(hay, hay.indexOf(cs[i].id)); }
-    const id = cs[i].id, ids = cs.map(c => c.id); tocarYT({ videoId: id }); const turno = turnoCola, cola = colaPagina;
+    const id = cs[i].id, ids = cs.map(c => c.id); tocada ||= cs[i]; tocarYT({ videoId: id }); tocada = null; origen = [...cs]; const turno = turnoCola, cola = colaPagina;
     try {
       const partes = []; for (let k = 0; k < ids.length; k += 50) partes.push(ids.slice(k, k + 50));
       const items = []; for (const videoIds of partes) { const x = await pedirCola({ videoIds }, 'INSERT_AT_END'); if (turno !== turnoCola) return; items.push(...x); }
@@ -774,7 +808,7 @@
     for (const [a, f] of [['play', mando.tocar], ['pause', mando.pausar], ['nexttrack', mando.siguiente], ['previoustrack', mando.anterior], ['seekto', x => mando.irA(x.seekTime)]]) navigator.mediaSession.setActionHandler(a, f);
   }
   function tocarLocal(ids, i) {
-    turnoCola++; if (ids !== lista) lista = [...ids]; pos = i; if (!reg.canciones[ids[i]]) return saltar(1); document.getElementById('movie_player')?.pauseVideo?.();
+    if (ids !== lista) recordarActual(); esperada = null; turnoCola++; if (ids !== lista) lista = [...ids]; pos = i; if (!reg.canciones[ids[i]]) return saltar(1); document.getElementById('movie_player')?.pauseVideo?.();
     if (emision) { modo = 'cast'; audio.pause(); return cargarCast(i); }
     modo = 'local'; audio.volume = volumenActual / 100; prepararLocal(); audio.play().catch(x => { if (x.name !== 'AbortError') console.warn('local', x); });
     estadoLocal();
@@ -792,8 +826,8 @@
   const mando = {
     // Tocar y pausar nunca alternan: Android manda "detener" aunque ya esté en pausa.
     tocar: () => { if (enCast()) alCast('tocar'); else if (modo !== 'yt') audio.play().catch(() => {}); else yt.tocar?.(); }, pausar: () => { if (enCast()) alCast('pausa'); audio.pause(); yt.pausar?.(); },
-    alternar: () => enCast() ? alCast(emision.jugando ? 'pausa' : 'tocar') : modo !== 'yt' ? (audio.paused ? audio.play() : audio.pause()) : yt.alternar?.(), siguiente: () => enCast() ? alCast('sig') : modo !== 'yt' ? saltar(1) : yt.siguiente?.(),
-    anterior: () => enCast() ? alCast('ant') : modo !== 'yt' ? (audio.currentTime > 4 ? audio.currentTime = 0 : saltar(-1)) : yt.anterior?.(), irA: s => { if (enCast()) { emision.seg = s; emision.t = Date.now(); alCast('ir', { seg: s }); } else if (modo !== 'yt') audio.currentTime = s; else yt.irA?.(s); },
+    alternar: () => enCast() ? alCast(emision.jugando ? 'pausa' : 'tocar') : modo !== 'yt' ? (audio.paused ? audio.play() : audio.pause()) : yt.alternar?.(), siguiente: () => { if (enCast()) alCast('sig'); else if (modo !== 'yt') saltar(1); else siguienteYT(); },
+    anterior: () => enCast() ? alCast('ant') : modo !== 'yt' ? anteriorLocal() : anteriorYT(), irA: s => { if (enCast()) { emision.seg = s; emision.t = Date.now(); alCast('ir', { seg: s }); } else if (modo !== 'yt') audio.currentTime = s; else yt.irA?.(s); },
     volumen: v => { volumenActual = v; audio.volume = v / 100; yt.volumen?.(v); },
   // Segundo exacto de lo que suena, para la letra.
     ahora: () => enCast() ? segCast() : modo !== 'yt' ? audio.currentTime : document.getElementById('movie_player')?.getCurrentTime?.() || 0,
@@ -801,8 +835,8 @@
 
   // --- Carátula completa y cola: solo se abren si se toca la barra.
   let panel, tapa, cola, largoCola = 0, pestana = 'cola', ahoraSuena = null, duraActual = 0, corazones = []; const letras = new Map();
-  const enCola = () => [...document.querySelectorAll('ytmusic-player-queue ytmusic-player-queue-item')].filter(x => x.data?.videoId);
-  function grande(ver = !panel.classList.contains('abierta')) { panel.classList.toggle('abierta', ver); app.classList.toggle('ampliada', ver); if (ver) { buscarAparatos(); pintarGrande(); } }
+  const enCola = () => { const q = colaPagina()?.getState().queue; return q ? [...q.items, ...q.automixItems].map((x, k) => ({ k, data: renglonDe(x) })).filter(x => x.data?.videoId) : []; };
+  function grande(ver = !panel.classList.contains('abierta')) { panel.classList.toggle('abierta', ver); app.classList.toggle('ampliada', ver); if (ver) { buscarAparatos(); pintarGrande(); } else if (TV) enfocar(alcanzables().includes(focoDe['.centro']) ? focoDe['.centro'] : app.querySelector('.barra .principal')); }
   const pintarCorazon = () => { const si = !!ahoraSuena?.id && leGusta(ahoraSuena); for (const b of corazones) if (b.getAttribute('aria-pressed') !== String(si)) { b.replaceChildren(icono(si ? 'gusta' : 'corazon')); b.setAttribute('aria-pressed', si); } };
   const corazon = () => { const b = redondo('corazon', 'Me gusta', () => ahoraSuena?.id ? gustar(ahoraSuena) : null); corazones.push(b); return b; };
   function pintarGrande() {
@@ -814,9 +848,10 @@
     const arriba = burbujas([['cola', 'En la cola'], ['letra', 'Letra']], pestana, p => { pestana = p; pintarCola(); }); largoCola = enCola().length;
     if (pestana === 'letra') return pintarLetra(arriba);
     if (modo !== 'yt') return cola.replaceChildren(arriba, ...lista.slice(pos, pos + 60).map((id, k) => reg.canciones[id] && filaLocal(lista, pos + k)).filter(Boolean));
+    const elegida = TV && cola.contains(raizTV.activeElement) && raizTV.activeElement.dataset.id;
     cola.replaceChildren(arriba, ...enCola().slice(0, 60).map(i => {
-      const r = fila({ id: i.data.videoId, titulo: texto(i.data.title), artista: texto(i.data.shortBylineText), dura: texto(i.data.lengthText), foto: foto(i.data), menu: delMenu(i.data) }, () => i.querySelector('ytmusic-play-button-renderer')?.click()); return r;
-    }));
+      const r = fila({ id: i.data.videoId, titulo: texto(i.data.title), artista: texto(i.data.shortBylineText), dura: texto(i.data.lengthText), foto: foto(i.data), menu: delMenu(i.data) }, () => tocarDeCola(i)); return r;
+    })); if (elegida) cola.querySelector(`.fila[data-id="${elegida}"]`)?.focus({ preventScroll: true });
   }
   // --- Letra. Primero la sincronizada de LRCLIB (abierta, sin cuenta; solo recibe título y artista) y, si no hay una segura, la de YouTube Music.
   const llano = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''), junto = s => llano(s).replace(/&/g, ' y ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -912,19 +947,29 @@
   const alcanzables = () => { const z = capaTV(); return (z ? [z] : [panel, app.querySelector('.barra'), avisos]).flatMap(x => [...x.querySelectorAll('button:not([disabled]), input:not([type=range]), input[aria-label=Avance]')]).filter(e => { if (z === app && (e.closest('.grande') || e.closest('.telon'))) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); };
   const enfocar = e => { if (!e) return; e.focus({ preventScroll: true }); e.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }); };
   const primero = () => { const z = capaTV(), l = alcanzables(), en = s => l.find(e => e.matches(s)); enfocar(z && z !== app ? en('.lleno') || en('.modo') || en('.opcion') || l[0] : en('.centro .lleno') || en('.centro .fila') || en('.centro .ficha') || en('.centro .botones button') || en('.principal') || en('.centro .burbuja.si') || en('.nav.activo') || l[0]); };
+  // Cada zona recuerda dónde estabas: ir a los controles y regresar no te pierde de lugar en la lista.
+  const ZONAS = ['.lado', '.centro', '.barra', '.tapa', '.cola'], zonaDe = e => ZONAS.find(z => e?.closest(z)), focoDe = {}; let volverA = null;
+  const anotarFoco = () => { const a = raizTV.activeElement, z = zonaDe(a); if (z) { focoDe[z] = a; if (z !== '.barra') volverA = a; } };
+  const aPausa = () => enfocar(app.querySelector('.barra .principal'));
   function mover(dir) {
-    const a = raizTV.activeElement, l = alcanzables(); if (!a || !l.includes(a)) return primero(); const r = a.getBoundingClientRect(), h = dir === 'ArrowLeft' || dir === 'ArrowRight', s = dir === 'ArrowRight' || dir === 'ArrowDown' ? 1 : -1; let mejor, menos = Infinity;
+    anotarFoco(); const de = raizTV.activeElement, va = elegir(dir), l = alcanzables(); if (!l.includes(de)) return primero(); const zona = zonaDe(de), otra = zonaDe(va);
+    if (zona === '.barra' && dir === 'ArrowUp' && !(va && otra === '.barra')) return enfocar(l.includes(volverA) ? volverA : va);
+    if (zona === '.centro' && dir === 'ArrowRight' && otra !== '.centro' && ahoraSuena) return aPausa();
+    if (!va) return; if (otra !== zona && otra === '.barra') return aPausa(); if (otra !== zona && l.includes(focoDe[otra]) && /^Arrow(Left|Right)$/.test(dir)) return enfocar(focoDe[otra]); enfocar(va);
+  }
+  function elegir(dir) {
+    const a = raizTV.activeElement, l = alcanzables(); if (!a || !l.includes(a)) return; const r = a.getBoundingClientRect(), h = dir === 'ArrowLeft' || dir === 'ArrowRight', s = dir === 'ArrowRight' || dir === 'ArrowDown' ? 1 : -1; let mejor, menos = Infinity;
     for (const e of l) {
       if (e === a) continue; const q = e.getBoundingClientRect(), avance = h ? (s > 0 ? q.left - r.right : r.left - q.right) : (s > 0 ? q.top - r.bottom : r.top - q.bottom); if (avance < -Math.min(h ? r.width : r.height, h ? q.width : q.height) / 2) continue;
       const lado = h ? Math.max(0, q.top - r.bottom, r.top - q.bottom) : Math.max(0, q.left - r.right, r.left - q.right), centro_ = h ? Math.abs(q.top + q.height / 2 - r.top - r.height / 2) : Math.abs(q.left + q.width / 2 - r.left - r.width / 2);
       const misma = ['.lado', '.barra', '.burbujas', '.carril', '.tapa', '.cola', '.centro'].some(z => { const x = a.closest(z); return x && x === e.closest(z); }); if (h && lado > 0 && misma) continue;
       const d = Math.max(0, avance) + lado * 4 + centro_ * .3 + (misma ? 0 : 60); if (d < menos) { menos = d; mejor = e; }
     }
-    if (mejor) enfocar(mejor);
+    return mejor;
   }
   let teclaTV = () => false; // regresa true si ya atendió la tecla
   function controlTV() {
-    let t, largo = false, tecla = 0; const opcionesDe = e => e?.matches('.fila, .ficha, .mia') && e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    let t, largo = false, tecla = Date.now(), ultimoOk = 0; const opcionesDe = e => e?.matches('.fila, .ficha, .mia') && e.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     const baja = e => {
       const a = raizTV.activeElement, escribe = a?.tagName === 'INPUT' && a.type !== 'range'; tecla = Date.now(); if (app.classList.contains('oficial')) return true;
       if (/^Arrow/.test(e.key)) {
@@ -934,11 +979,16 @@
         e.preventDefault(); if (e.repeat) return true; if (!a) { primero(); return true; } largo = false; clearTimeout(t); t = setTimeout(() => { largo = !!opcionesDe(a) || a.matches('.fila, .ficha, .mia'); }, 600); return true;
       } else if (e.key === 'ContextMenu') { e.preventDefault(); opcionesDe(a); return true; }
     };
-    const sube = e => { const a = raizTV.activeElement; if (e.key !== 'Enter' || (a?.tagName === 'INPUT' && a.type !== 'range')) return false; e.preventDefault(); clearTimeout(t); if (!largo) { a?.click(); } largo = false; return true; };
+    const sube = e => { const a = raizTV.activeElement; if (e.key !== 'Enter' || (a?.tagName === 'INPUT' && a.type !== 'range')) return false; e.preventDefault(); clearTimeout(t); if (!largo && a) {
+      // OK sobre la canción que ya suena: pausa o sigue. Dos toques muy seguidos cuentan como uno.
+      if (a.matches('.fila.suena')) { if (Date.now() - ultimoOk > 700) mando.alternar(); } else a.click(); ultimoOk = Date.now();
+    } largo = false; return true; };
     teclaTV = e => e.type === 'keydown' ? baja(e) : e.type === 'keyup' && sube(e);
     // Cuando la pantalla cambia después de usar el control, lo primero de la nueva queda elegido.
     let espera; new MutationObserver(() => { clearTimeout(espera); espera = setTimeout(() => { const a = raizTV.activeElement; if (Date.now() - tecla < 15000 && (!a || !alcanzables().includes(a)) && !centro.textContent.startsWith('Cargando')) primero(); }, 250); }).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     setTimeout(primero, 1500);
+    // Sin tocar el control un rato y con música: carátula grande y la pausa ya elegida.
+    setInterval(() => { if (Date.now() - tecla > 30000 && app.classList.contains('sonando') && capaTV() === app) { anotarFoco(); grande(true); aPausa(); } }, 5000);
   }
 
   // Todas las teclas llegan aquí desde pagina.js, antes de que la página las vea. Lo que no se atiende hace lo normal: escribir, copiar, pasar al siguiente botón.
@@ -976,22 +1026,36 @@
     app = el('div', 'app', lado, centro, panel, avisos, barra, telon); raiz.append(estilo, app);
     document.body.append(casa); ponerTema(tema, color, false); noche.onchange = () => ponerTema(tema, color, false); if (TV) controlTV();
 
+    // Android pone sus controles (notificación, audífonos, pantalla de bloqueo) con lo que se le cuenta aquí. Solo se le avisa si algo cambió.
+    const contarAndroid = d => {
+      const suena = d.estado === 1 || d.estado === 3, t = Date.now(), va = dicho && dicho.suena && dicho.listo ? dicho.seg + (t - dicho.t) / 1000 : dicho?.seg, clave = [d.id, d.titulo, d.artista, d.caratula, suena, d.estado === 1, Math.round(d.dura)].join('|');
+      if (dicho && dicho.clave === clave && Math.abs(va - d.seg) < 1.5) return; dicho = { clave, suena, listo: d.estado === 1, seg: d.seg, t };
+      pedirApp('suena', { id: d.id || '', titulo: d.titulo || '', artista: d.artista || '', foto: /^https?:/.test(d.caratula) ? d.caratula : '', suena, avanza: d.estado === 1, seg: d.seg || 0, dura: isFinite(d.dura) ? d.dura || 0 : 0 });
+    };
+    let dicho = null; window.addEventListener('sm-aviso', e => mensaje(e.detail));
     let anterior = '', icon = '';
     window.addEventListener('nuestro-estado', ({ detail }) => { 
       // Lo descargado y la página nunca suenan a la vez. En la vista oficial gana lo que se tocó ahí.
       if (modo !== 'yt' && detail.estado === 1) { if (modo === 'local' && app.classList.contains('oficial')) { audio.pause(); modo = 'yt'; } else yt.pausar?.(); }
-      if (modo !== 'yt') return; if (!MOVIL && !TV && detail.vol >= 0) volumenActual = detail.vol; pintar(detail); // el volumen de la página también vale para lo descargado
+      if (modo !== 'yt') return;
+      if (esperada) { // todavía manda datos de la canción anterior
+        const e = esperada, va = detail.id && detail.id !== e.antes, lleva = Date.now() - e.t; if (va && detail.estado === 1 && detail.titulo && (detail.titulo !== e.titulo || lleva > 3000)) esperada = null;
+        else if (va) { if (lleva < 15000) return; esperada = null; } else if (lleva < 6000 * e.veces) return; else if (e.veces < 2 && navigator.onLine) { e.veces++; yt.otraCancion?.(); return ir(e.endpoint); } else { esperada = null; mensaje('No pude abrir esa canción. Revisa tu internet e inténtalo otra vez.'); }
+      } else posCola();
+      if (!MOVIL && !TV && detail.vol >= 0) volumenActual = detail.vol; pintar(detail); // el volumen de la página también vale para lo descargado
     });
     pintar = d => {
+      if (window.__ligera) contarAndroid(d);
       duraActual = d.dura || 0; const clave = d.id + d.titulo + d.caratula, suena = d.estado === 1 || d.estado === 3;
       if (!arrastra) { avance.max = Math.max(1, d.dura); avance.value = d.seg; llenar(avance); t1.textContent = reloj(d.seg); } t2.textContent = reloj(d.dura);
       if (d.vol >= 0 && raiz.activeElement !== vol) { vol.value = d.vol; llenar(vol); }
-      if (icon !== (icon = suena ? 'pausa' : 'tocar')) play.replaceChildren(icono(icon));
+      app.classList.toggle('sonando', suena); if (icon !== (icon = suena ? 'pausa' : 'tocar')) play.replaceChildren(icono(icon));
       if (panel.classList.contains('abierta') && pestana === 'cola' && enCola().length !== largoCola) pintarCola();
       if (!SIMPLY) pintarCorazon(); if (clave === anterior) return; anterior = clave; sonando = d.id; ahoraSuena = d.id && d.titulo ? { id: d.id, titulo: d.titulo, artista: d.artista, dura: d.dura ? reloj(d.dura) : '', foto: /^https:/.test(d.caratula) ? d.caratula : '' } : null; pintarCorazon();
       puente?.postMessage(JSON.stringify({ titulo: d.titulo ? d.titulo + ' · ' + d.artista : 'SimplyMusic', id: d.id || '' })); titulo.textContent = d.titulo || 'Elige una canción'; artista.textContent = d.artista; portada.replaceChildren(imagen(d.caratula));
       app.querySelectorAll('.fila[data-id]').forEach(f => f.classList.toggle('suena', f.dataset.id === sonando));
       if (panel.classList.contains('abierta')) pintarGrande();
+      if (TV && ahoraSuena) { const n = +localStorage.getItem('nuestro-pista') || 0; if (n < 3) { localStorage.setItem('nuestro-pista', n + 1); mensaje('Para pausar, OK otra vez sobre la canción. Con Atrás llegas a los controles.'); } }
     };
     puente?.addEventListener('message', ({ data: m }) => {
       if (m.tipo === 'tema') { iconoApp = m.icono || iconoApp; if (m.tema !== tema || (m.color || 'neutro') !== color) ponerTema(m.tema, m.color || 'neutro', false); } // manda lo guardado por el programa
@@ -1004,7 +1068,7 @@
       } else if (m.tipo === 'importado') importar(m.texto); else if (m.tipo === 'avance') {
         bajando.classList.toggle('si', m.activo); app.classList.toggle('con-bajada', m.activo); if (m.activo) { bTexto.textContent = `Descargando ${m.numero} de ${m.total}: ${m.titulo}`; bBarra.value = m.por; }
       } else if (m.tipo === 'aparatos') { const antes = aparatos.length; aparatos = m.lista; if (!antes !== !aparatos.length) { if (panel.classList.contains('abierta')) pintarGrande(); else if (marcada() === 'local' && vistaLocal !== null) verLocal(vistaLocal); } }
-      else if (m.tipo === 'seguir') seguirCon(m.id); else if (m.tipo === 'cast') recibirCast(m); else if (m.tipo === 'letra') { esperaLetra.get(m.id)?.(m.texto); esperaLetra.delete(m.id); } else if (m.tipo === 'mensaje') mensaje(m.texto); else if (m.tipo === 'atras') atras(); else if (m.tipo === 'pausar') mando.pausar();
+      else if (m.tipo === 'seguir') seguirCon(m.id); else if (m.tipo === 'cast') recibirCast(m); else if (m.tipo === 'letra') { esperaLetra.get(m.id)?.(m.texto); esperaLetra.delete(m.id); } else if (m.tipo === 'mensaje') mensaje(m.texto); else if (m.tipo === 'atras') atras(); else if (m.tipo === 'pausar') mando.pausar(); else if (m.tipo === 'orden') ({ tocar: mando.tocar, pausa: mando.pausar, alternar: mando.alternar, sig: mando.siguiente, ant: mando.anterior })[m.orden]?.(); else if (m.tipo === 'irA') mando.irA(m.seg); else if (m.tipo === 'poca-memoria') yt.soltar?.();
     });
     // Al pasar de Wi-Fi a datos hay un corte de un momento: solo cuenta si dura.
     let corte; window.addEventListener('offline', () => { clearTimeout(corte); corte = setTimeout(() => { if (navigator.onLine) return; if (ultima) alFondo(ultima); mensaje(TV ? 'Te quedaste sin internet.' : 'Te quedaste sin internet. Local sigue disponible.'); }, 3000); });
@@ -1012,7 +1076,10 @@
       clearTimeout(corte); if (!LOCAL) { if (ultima && caida) alFondo(ultima); buscarCambios(); } else if (audio.paused) pedirApp('reintentar');
       else aviso('volvio', 'Volvió el internet', el('div', '', 'Al conectar se detiene la canción que suena.'), ['Después'], ['Conectar', () => pedirApp('reintentar'), 'lleno']);
     });
-    window.nuestro = { ...yt }; Object.assign(window.nuestro, { verBiblioteca, verGusta, verPropia, tocarPropia, opciones, opcionesLista, encolar, bienvenida, menu, biblioteca: () => bib, importar, verLista, verBusqueda, grande, oficial, ponerTema, verExplorar, verLocal, buscarCambios, comparar, mando, atras, audio, registro: () => reg, tecla, raiz });
+    window.nuestro = { ...yt }; Object.assign(window.nuestro, { sigueSola: () => modo === 'yt', verBiblioteca, verGusta, verPropia, tocarPropia, opciones, opcionesLista, encolar, bienvenida, menu, biblioteca: () => bib, importar, verLista, verBusqueda, grande, oficial, ponerTema, verExplorar, verLocal, buscarCambios, comparar, mando, atras, audio, registro: () => reg, tecla, raiz });
+    // Los botones de la notificación, los audífonos y el teclado hacen lo mismo que los de la barra.
+    const sistema = navigator.mediaSession, asignar = sistema.setActionHandler.bind(sistema), nuestros = { previoustrack: () => mando.anterior(), nexttrack: () => mando.siguiente() };
+    sistema.setActionHandler = (a, f) => asignar(a, nuestros[a] || f); for (const a in nuestros) asignar(a, nuestros[a]);
     if (PEDIDA) seguirCon(PEDIDA);
     window.quitarPortada?.(); if (LOCAL) verLocal(); else if (!MODO) { bienvenida(); revisarRed(); } else if (!SIMPLY && (ENTRAR || recuerdo('entrar')) && !haySesion()) { localStorage.removeItem('nuestro-entrar'); entrar(); } else { verExplorar(); leerLado(); revisarRed(); } pedirApp('registro');
   }

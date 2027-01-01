@@ -18,7 +18,7 @@ salieron ideas, y aquí se resolvieron con código propio. Gracias a quienes las
 | --- | --- | --- |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Descargas | Unlicense |
 | [youtubedl-android](https://github.com/yausername/youtubedl-android) | yt-dlp dentro de Android | GPL-3.0 |
-| [GeckoView](https://mozilla.github.io/geckoview/), de Mozilla | Motor en Android | MPL-2.0 |
+| [AndroidX WebKit](https://developer.android.com/jetpack/androidx/releases/webkit), de Google | Manejo del WebView del sistema, el motor en Android | Apache-2.0 |
 | [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), de Microsoft | Motor en Windows | Licencia de Microsoft |
 | [FFmpeg](https://ffmpeg.org/) y [Node.js](https://nodejs.org/) | Los usa yt-dlp en Windows; se instalan aparte | LGPL/GPL y MIT |
 | [LRCLIB](https://lrclib.net) | Letras sincronizadas | Servicio abierto |

@@ -14,22 +14,21 @@ import android.widget.*;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
-import org.mozilla.geckoview.GeckoView;
+import android.webkit.WebView;
 
 public class Pantalla extends Activity {
-    private GeckoView vista; private FrameLayout marco; private Motor motor;
+    private WebView vista; private FrameLayout marco; private Motor motor;
 
     @Override protected void onCreate(Bundle b) {
-        super.onCreate(b); motor = Motor.yo; motor.pantalla = this; boolean primera = motor.sesion == null; if (b == null) motor.seguir(getIntent().getStringExtra("tocar")); motor.arrancar();
-        marco = new FrameLayout(this); vista = new GeckoView(this); marco.addView(vista); setContentView(marco);
+        super.onCreate(b); motor = Motor.yo; motor.pantalla = this; if (b == null) motor.seguir(getIntent().getStringExtra("tocar")); motor.arrancar();
+        marco = new FrameLayout(this); setContentView(marco);
         getWindow().setStatusBarColor(Color.TRANSPARENT); getWindow().setNavigationBarColor(Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false); getWindow().setNavigationBarContrastEnforced(false);
             // Deja libres la barra de estado, la de gestos, la cámara y el teclado.
             marco.setOnApplyWindowInsetsListener((v, i) -> { Insets s = i.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsets.CONSUMED; });
         }
-        if (primera) vista.coverUntilFirstPaint(motor.oscuro ? Color.BLACK : Color.WHITE); // solo aquí: después dejaría la pantalla tapada
-        vista.setSession(motor.sesion); colores(); if (Motor.TV) vista.requestFocus();
+        ponerWeb(); colores();
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, motor::atras);
             if (!Motor.TV && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
@@ -42,7 +41,7 @@ public class Pantalla extends Activity {
     @Override public void startActivityForResult(Intent i, int cual, Bundle o) { afuera = true; super.startActivityForResult(i, cual, o); }
     @Override public void onBackPressed() { motor.atras(); } // Android 12 y anteriores
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); colores(); }
-    @Override protected void onDestroy() { if (motor.pantalla == this) motor.pantalla = null; vista.releaseSession(); if (isFinishing() && !motor.cambiandoIcono()) motor.detener(); super.onDestroy(); } // si solo Android la recicla, la música sigue
+    @Override protected void onDestroy() { if (motor.pantalla == this) motor.pantalla = null; quitarWeb(); if (isFinishing() && !motor.cambiandoIcono()) motor.detener(); super.onDestroy(); } // si solo Android la recicla, la música sigue
 
     // Arriba queda la barra de estado y abajo la de gestos: cada una toma el color de lo que tiene junto.
     void colores() {
@@ -54,7 +53,7 @@ public class Pantalla extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); motor.seguir(i.getStringExtra("tocar")); }
 
     // --- Televisión
-    void teclado() { vista.requestFocus(); getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(vista, 0); }
+    void teclado() { if (vista == null) return; vista.requestFocus(); getSystemService(android.view.inputmethod.InputMethodManager.class).showSoftInput(vista, 0); }
     @Override public boolean dispatchKeyEvent(KeyEvent e) {
         if (!Motor.TV) return super.dispatchKeyEvent(e); String o = null;
         switch (e.getKeyCode()) { case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: o = "alternar"; break; case KeyEvent.KEYCODE_MEDIA_PLAY: o = "tocar"; break; case KeyEvent.KEYCODE_MEDIA_PAUSE: case KeyEvent.KEYCODE_MEDIA_STOP: o = "pausa"; break; case KeyEvent.KEYCODE_MEDIA_NEXT: o = "sig"; break; case KeyEvent.KEYCODE_MEDIA_PREVIOUS: o = "ant"; break; }
@@ -79,8 +78,12 @@ public class Pantalla extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, DocumentsContract.Document.MIME_TYPE_DIR).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
         catch (RuntimeException e) { Toast.makeText(this, "Ábrela desde Mis archivos: Música, " + getString(R.string.nombre), Toast.LENGTH_LONG).show(); }
     }
-    /** Al cambiar de modo se muestra la sesión nueva del navegador. */
-    void ponerSesion() { vista.releaseSession(); vista.coverUntilFirstPaint(motor.oscuro ? Color.BLACK : Color.WHITE); vista.setSession(motor.sesion); }
+    /** Muestra la página que lleva el motor. También se usa al cambiar de modo, cuando la página es nueva. */
+    void ponerWeb() {
+        quitarWeb(); vista = motor.web; if (vista == null) return; ((MutableContextWrapper) vista.getContext()).setBaseContext(this); if (vista.getParent() != null) ((ViewGroup) vista.getParent()).removeView(vista);
+        marco.addView(vista, 0); vista.requestFocus();
+    }
+    private void quitarWeb() { if (vista == null) return; if (vista.getParent() == marco) { marco.removeView(vista); ((MutableContextWrapper) vista.getContext()).setBaseContext(motor); } vista = null; }
     void compartir(String url, String titulo) { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url).putExtra(Intent.EXTRA_SUBJECT, titulo), null)); }
 
     private String porExportar;

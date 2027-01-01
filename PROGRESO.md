@@ -1,7 +1,7 @@
 # SimplyMusic: estado y decisiones
 
 - **Estado:** en uso en Windows y en Android (Samsung S23) desde el 2026-12-25. Código abierto bajo GPL-3.0
-- **Versión estable:** 1.6.3 (etiqueta `v1.6.3-estable`), aprobada por el autor el 2026-12-28. La anterior es la 1.6.1 (`v1.6.1-estable`)
+- **Versión estable:** 1.7.0, (etiqueta `v1.7.0-estable`), aprobada y publicada por el autor el 2027-01-01. La anterior es la 1.6.3 (`v1.6.3-estable`)
 - **Para retomarlo:** empieza por [AGENTS.md](AGENTS.md). Ideas y cómo hacerlas: [SIGUIENTES.md](SIGUIENTES.md)
 - **Inicio:** 2026-12-25
 
@@ -99,6 +99,94 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 - **En el celular** se aplica al salir de la app, porque al cambiarlo Android puede cerrar la pantalla; en ese caso la música sigue. En Ajustes del teléfono sale siempre el principal.
 - **Probado:** el menú en Firefox tamaño celular, que la tele no lo muestre, el cambio en la PC (ventana y accesos directos), la portada, los iconos y las firmas. **No probado:** el cambio de icono en un teléfono real ni con la app fijada en la barra de tareas.
 
+## Versión 1.7.0 (2026-12-31): motor ligero en Android y control de TV, estable desde el 2027-01-01
+
+**Causa.** El autor usó SimplyMusic y FreeTube seguidas en una tele y el sistema colapsó. Cada una llevaba un Firefox completo con la página oficial de YouTube detrás.
+Juntas usaban cerca de 1.2 GB.
+
+**Medido en el Redmi (PSS, memoria real de cada proceso):**
+
+| Caso | 1.6.4 | 1.7.0 |
+| --- | --- | --- |
+| Sonando | 626 MB | 374 a 387 MB |
+| En segundo plano, con FreeTube abierta | 532 MB | 288 MB |
+| APK de celular / TV | 112 / 164 MB (1.6.3) | 19 / 1 MB |
+
+**Opciones descartadas:**
+- Ajustar Firefox: baja a 563 MB como mucho.
+- WebView con la página oficial: 513 MB. Lo pesado es la página, no solo el motor.
+- App nativa como Metrolist o SmartTube: sería lo más ligero, pero YouTube les corta la música a los 59 segundos o las rechaza cada cierto tiempo. Habría que fabricar los permisos de YouTube; no se hace.
+- Navegador en Rust (Servo): todavía no hay uno listo para meter en una app de Android.
+- El reproductor suelto de YouTube: 255 MB, pero se corta a los 59.8 s.
+
+**Solución.** WebView del sistema con un documento propio casi vacío en la dirección de YouTube Music (`Motor.atender`). `ligera.js` pide solo los datos y el sonido lo pone el
+reproductor oficial para insertar. En pausa 10 minutos, o si falta memoria, el reproductor se cierra y luego sigue en el mismo segundo.
+
+**Control de TV:** OK sobre la canción que suena pausa o sigue; Derecha en una lista lleva a la pausa; Atrás en Explorar también; Arriba o Atrás regresan a donde estabas.
+Tras 30 s sin tocar nada se abre la carátula con la pausa elegida. Los botones de la carátula ya no salen cortados.
+
+**Probado en el Redmi:** controles, cola, playlists, descarga real, música descargada, botones del sistema, segundo plano, cambio de canción solo y recuperación si el motor se cae.
+TV: con teclas reales en el Redmi a tamaño de tele, y 400 pasos automáticos sin perder el foco. Windows: controles y playlists.
+
+**Prueba larga (12 min):** 160 cambios de canción, 0 lentos, 0 congelones; mediana 0.45 s, el peor 0.88 s. La memoria subió de 312 a 505 MB: son cachés, no una fuga
+(la de la página no pasa de 30 MB), y bajan solas a unos 330 MB. Para acotarlo, el reproductor se renueva cada 40 canciones (una carga de unos 2 s).
+
+**FreeTube:** el mismo método, medido con un prototipo desde `m.youtube.com`: 345 MB reproduciendo en 720p contra 633 MB en su inicio actual. Se le pasó a su sesión.
+
+**En la tele del autor (Sony BRAVIA VU3, Android 14, 32 bits, 2 GB, WebView 159):** en reposo quedaban unos 420 MB disponibles y el intercambio estaba al 82 %.
+La 1.6.4, abierta y en pausa, ocupaba unos 400 MB; la 1.7.0 sonando, 192 MB. El control pasó con teclas reales y 400 pasos automáticos; 29 cambios seguidos, el peor 2.2 s.
+Causa probable de la pantalla negra: sin memoria, Android mató el proceso `gpu` de la 1.6.4 y dejó vivo el principal.
+Con la 1.6.4 en pausa, la beta sonando y FreeTube 0.9 encima, Android mató procesos en cadena y también la beta. Reabrió sola en 3.9 s, sin pantalla negra, pero sin la canción.
+
+**Con la 1.6.4 cerrada,** la beta sonando y FreeTube 0.9 en su inicio, dos vueltas: ningún proceso cerrado y la beta vuelve en 0.1 a 0.6 s. Falta con un video reproduciéndose.
+
+**Corte a los 42 s, solo en la tele, corregido:** la app se presentaba como navegador de computadora; el servidor dejaba de mandar música hacia el segundo 30 y el reproductor daba error 5. Con la identidad real del navegador pasó de 60 s.
+No volver a cambiarla. Además, si una canción que ya sonaba falla, `ligera.js` la retoma una vez en el mismo segundo (sin ver en acción todavía). Las pruebas deben incluir canciones completas: los cambios rápidos esconden este corte.
+Memoria de la beta sola en la tele con esta corrección: 291 MB (192 MB en la primera medida, con la tele más llena).
+
+**Cierre del 2027-01-01 (Redmi):**
+
+- Controles, cola y playlists: 23 de 23 en celular; controles también en la versión de TV. Windows: 23 de 23 y la app de la PC ya está en 1.7.0.
+- 15 minutos de canciones completas en segundo plano: 0 cortes, 0 anuncios, memoria de 329 a 266 MB.
+- Canciones vetadas fuera de YouTube (error 150): son pocas (0 de 100 canciones populares de 20 artistas), pero antes se saltaban. Ahora `buscarOtra` en `ligera.js` toca otra copia con el mismo título y el mismo artista. Si no hay, la salta y avisa.
+- Procesador: cerca de 41 % de un núcleo sonando. Esconder el reproductor o sus botones no lo baja (41.2 contra 42.0 %, misma canción): se descartó.
+- La estable se instaló encima de la 1.6.3 del Redmi: abre, suena y conservó el modo. Ese celular no tenía playlists ni descargas; el código que las guarda no cambió.
+
+**Pendiente:**
+
+- [ ] Tele: la 1.7.0 estable (`app.simplymusic.tv`) no está instalada ahí; sigue la beta. Falta canciones completas unos 9 minutos, con FreeTube y un video a la mitad.
+- [ ] Modo YT en Android: entrar con la cuenta. Google puede rechazar este tipo de navegador.
+- [x] Commit, etiqueta y publicación en GitHub (2027-01-01)
+
+**También falta:** iniciar sesión en Modo YT (la página de Google abre bien; falta entrar con una cuenta, porque Google puede rechazar este tipo de navegador), el S23, transmitir por Cast,
+anuncios en uso largo y varias horas seguidas. Al cambiar de motor, el Modo YT pide iniciar sesión otra vez; las playlists de la app y las descargas no se tocan.
+El `.beta` y el nombre "SimplyMusic Beta" ya se quitaron: la 1.7.0 actualiza encima de la 1.6.3, con la misma firma.
+
+## Versión 1.6.4 (2026-12-30): controles y fluidez, en beta
+
+En la rama `experimental`, **sin aprobar, sin commit y sin publicar**. Nació de un aviso real: tras un buen rato, la app se trababa, Anterior no hacía caso y no dejaba poner una canción encima de otra.
+
+Causas, medidas con la 1.6.3 en un Redmi Note 7 Pro:
+
+- Al tocar otra canción, la página conservaba la posición de la cola anterior, y el primer Anterior no hacía nada. Además, borraba la cola: no había a dónde volver.
+- La respuesta de "lo que sigue" de la canción anterior caía sobre la nueva: tardaba unos 3 s en sonar y podía dejar la cola vacía.
+- Cada toque congelaba el celular 1.2 a 1.4 s, mientras la página dibujaba 50 renglones de una cola que nunca se ve.
+
+Cambios:
+
+- `pagina.js`: cancela lo pendiente al tocar otra canción, y los renglones de la cola oficial existen pero vacíos. Tienen que **heredar de la clase original**: con un elemento cualquiera, la página dejaba de avanzar dentro de las playlists.
+- `interfaz.js`: la barra cambia al instante; si la página ignora un toque, se repite a los 6 s y después avisa. Anterior vuelve a lo que sonaba antes; pasados 4 s, reinicia la canción. Siguiente, Anterior y la cola usan directamente el almacén de la página. La notificación y los audífonos hacen lo mismo que la barra.
+- `Motor.java`: si Android cierra el motor con música, la app sigue con la misma canción, como máximo una vez por minuto.
+
+Pruebas de esta versión:
+
+- Redmi: controles, botones de la notificación, playlists, toques ignorados y recuperación tras una caída provocada del motor. Congelón máximo, unos 0.2 s.
+- Windows: controles, cola, playlists, música descargada mezclada con la de línea, e internet lento.
+- Prueba larga: en el Redmi, 12 minutos con la 1.6.4 y 4 con la 1.6.3, con el mismo guion. 1.6.4: 84 toques, 0 lentos; Anterior bien 28 de 28; 0 congelones de más de 0.4 s. 1.6.3: 24 toques, 8 lentos; Anterior mal 8 de 8; 48 congelones, 59 s en total. La memoria no creció sin parar en ninguna.
+- Sin probar: TV (solo compila), Modo YT con cuenta, descargas reales en Android, horas seguidas de uso y el celular donde apareció la falla.
+
+Al aprobar: quitar `applicationIdSuffix` y el nombre "SimplyMusic Beta", compilar todo y publicar.
+
 ## Pendiente
 
 - [x] 1.6.3 y 1.6.2: el autor las aprobó en su S23 y en su PC (icono, espacio en el buscador)
@@ -125,7 +213,7 @@ El 2026-12-25 el autor decidió publicarlo como código abierto. Bloquear anunci
 ## Android (`movil/`)
 
 - **Misma interfaz:** `pagina.js` e `interfaz.js` se copian de `pc/` al compilar. El modo celular se activa con `window.__movil`.
-- GeckoView 162 (motor de Firefox) con una extensión propia en `assets/ext`: bloquea anuncios y cambios a la cuenta.
+- Desde la 1.7, WebView del sistema con una página propia; hasta la 1.6.4, GeckoView 162 con una extensión.
 - `Motor.java` (página, controles, foco de audio), `Fondo.java` (servicio y notificación), `Pantalla.java`,
   `Descargas.java` (igual que `Descargas.cs`, con youtubedl-android) y `ServidorLocal.java` (sirve la música en 127.0.0.1 con clave).
 - La música queda en `Música/SimplyMusic`, sin carátula dentro del archivo porque no se incluyó FFmpeg. Lo quitado se borra; no hay Papelera.
