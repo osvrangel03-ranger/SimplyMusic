@@ -1,7 +1,7 @@
 # SimplyMusic: estado y decisiones
 
 - **Estado:** en uso en Windows y en Android (Samsung S23) desde el 2026-12-25. Código abierto bajo GPL-3.0
-- **Versión estable:** 1.7.0, (etiqueta `v1.7.0-estable`), aprobada y publicada por el autor el 2027-01-01. La anterior es la 1.6.3 (`v1.6.3-estable`)
+- **Versión estable:** 1.7.1 en Android y TV (etiqueta `v1.7.1`), publicada a petición del autor el 2027-01-01. Windows sigue en la 1.7.0, sin cambios. La anterior es la 1.7.0 (`v1.7.0-estable`)
 - **Para retomarlo:** empieza por [AGENTS.md](AGENTS.md). Ideas y cómo hacerlas: [SIGUIENTES.md](SIGUIENTES.md)
 - **Inicio:** 2026-12-25
 
@@ -246,3 +246,11 @@ Al aprobar: quitar `applicationIdSuffix` y el nombre "SimplyMusic Beta", compila
 - En línea y Local no suenan a la vez. Me gusta y editar playlist siguen bloqueados (403).
 - Sin probar: playlist larga completa, aviso con la cuenta real, cambiar carpeta y teclas multimedia.
 - `--sin-internet` junto con `--prueba` corta la red.
+
+## 1.7.1 (2027-01-01): publicada
+El autor reportó en su S23 dos fallos nuevos de la 1.7.0, los dos por el cambio a WebView:
+- **Controles trabados al cerrar la ventana.** Sin ventana, WebView pausa el video y deja de mandar cuadros; el reproductor se quedaba "cargando" para siempre. Ahora `Motor.detener` corta los controles sin esperar a la página, `sinVentana` le da a la página una ventana propia que no se ve, e `insertado.js` suple los cuadros que falten.
+- **Pedía iniciar sesión.** WebView escribe las cookies cada 30 s; si Android mataba la app antes, se perdían (comprobado con una cookie de prueba). `guardarSesion` las escribe al salir, al cerrar y al cambiar de página. Además `ligera.js` ya no reutiliza una configuración "sin sesión" cuando sí hay sesión.
+- Probado en el Redmi: cerrar sonando, cerrar cargando, 3 ciclos de abrir y cerrar, reproducir, pausar y seguir sin ventana, 50 s en segundo plano con 2 cambios de canción.
+- La versión de TV se probó en el Redmi: abre, toca, y cerrar y reproducir sin ventana funcionan.
+- [ ] Falta en el S23: con la cuenta real (la sesión) y con los controles de Samsung.

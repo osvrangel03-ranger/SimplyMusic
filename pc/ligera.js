@@ -16,7 +16,7 @@
     const todo = objeto(t, i + 10), c = {}; for (const k of SIRVEN) if (k in todo) c[k] = todo[k]; if (!c.INNERTUBE_CONTEXT) throw Error('configuración incompleta');
     cfg = c; try { localStorage.setItem('sm-cfg', JSON.stringify({ t: Date.now(), con: !!firma(), c })); } catch { } return c;
   };
-  const deAntes = () => { try { const g = JSON.parse(localStorage.getItem('sm-cfg')); if (g && g.con === !!firma() && Date.now() - g.t < 12 * HORA) { cfg = g.c; return Date.now() - g.t; } } catch { } return -1; };
+  const deAntes = () => { try { const g = JSON.parse(localStorage.getItem('sm-cfg')); if (g && g.con === !!firma() && (!g.con || g.c.LOGGED_IN) && Date.now() - g.t < 12 * HORA) { cfg = g.c; return Date.now() - g.t; } } catch { } return -1; };
   window.ytcfg = { get: k => cfg?.[k], data_: () => cfg };
   const autorizar = async h => {
     const s = firma(); if (!s || !cfg.LOGGED_IN) return h; const t = Math.floor(Date.now() / 1000), b = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(`${t} ${s} ${INICIO}`));
@@ -122,7 +122,8 @@
   const paginaYT = crear('ytmusic-app'), colaYT = crear('div', 'queue'), rep = crear('div', 'movie_player'), barra = crear('ytmusic-player-bar'), meGusta = crear('ytmusic-like-button-renderer'); barra.append(meGusta);
   Object.defineProperty(meGusta, 'data', { get: () => gusta }); colaYT.queue = { store: { store: almacen } };
   paginaYT.addEventListener('yt-navigate', e => { const p = e.detail.endpoint, w = p.watchEndpoint || p.watchPlaylistEndpoint; if (w) tocar(w); });
-  const alTocar = () => { if (!S.id) return; if (!marco) { const s = S.seg; S.estado = 3; return abrirMarco(S.id, s); } manda('playVideo'); }, alPausar = () => { manda('pauseVideo'); }; // pausar nunca alterna
+  const alTocar = () => { if (!S.id) return; if (!marco) { const s = S.seg; S.estado = 3; return abrirMarco(S.id, s); } manda('playVideo'); }, alPausar = () => { if (marco && !lista) { const s = S.seg; soltar(); S.seg = s; S.estado = 2; return contar(); } manda('pauseVideo'); }; // si apenas está abriendo, no oiría la orden y empezaría solo
+  // pausar nunca alterna
   Object.assign(rep, { getVideoData: () => ({ video_id: S.id, title: S.datos?.title, author: S.datos?.author }), getPlayerState: () => S.estado, getCurrentTime: ahora, getDuration: () => S.dura, getVolume: () => volumen, playVideo: alTocar, pauseVideo: alPausar, seekTo: s => irA(s) });
   const irA = s => { S.seg = Math.max(0, s); S.cuando = performance.now(); if (marco) manda('seekTo', S.seg, true); };
   window.nuestro = { alternar: () => S.estado === 1 || S.estado === 3 ? alPausar() : alTocar(), tocar: alTocar, pausar: alPausar, siguiente: avanzar, anterior: () => { }, irA, volumen: v => { volumen = v; manda('setVolume', v); }, otraCancion() { }, soltar: () => { if (S.estado === 1 || S.estado === 3 || !marco) return false; S.seg = ahora(); soltar(); return true; } };

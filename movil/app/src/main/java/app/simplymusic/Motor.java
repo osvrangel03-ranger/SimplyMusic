@@ -72,7 +72,7 @@ public class Motor extends Application implements Descargas.Avisar {
         if (cerrar) borrarSesion(sigue); else sigue.run();
     }
     private void olvidarMusica() { puerto = null; sonando = false; avanza = false; titulo = ""; artista = ""; caratula = null; fotoActual = ""; vueltaFoto++; dura = 0; seg = 0; }
-    private void cambiarWeb() { WebView antes = web; web = nuevaWeb(); if (pantalla != null) pantalla.ponerWeb(); antes.destroy(); }
+    private void cambiarWeb() { WebView antes = web; web = nuevaWeb(); if (antes.getParent() != null && pantalla == null) ((android.view.ViewGroup) antes.getParent()).removeView(antes); if (pantalla != null) pantalla.ponerWeb(); else { conVentana(); sinVentana(); } antes.destroy(); }
     private void borrarSesion(Runnable sigue) { CookieManager c = galletas(); c.removeAllCookies(si -> { c.flush(); hilo.post(sigue); }); }
     private CookieManager galletas() { return perfiles() && web != null ? WebViewCompat.getProfile(web).getCookieManager() : CookieManager.getInstance(); }
     private static boolean perfiles() { return WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE); }
@@ -124,7 +124,7 @@ public class Motor extends Application implements Descargas.Avisar {
         w.setWebChromeClient(new WebChromeClient() { @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ALPHA_8); } });
         w.setWebViewClient(new WebViewClient() {
             @Override public WebResourceResponse shouldInterceptRequest(WebView x, WebResourceRequest r) { return atender(r); }
-            @Override public void onPageStarted(WebView x, String url, Bitmap i) { if (x == web) { enNuestra = nuestra(url); if (!enNuestra) puerto = null; } }
+            @Override public void onPageStarted(WebView x, String url, Bitmap i) { if (x == web) { enNuestra = nuestra(url); if (!enNuestra) puerto = null; guardarSesion(); } }
             @Override public boolean shouldOverrideUrlLoading(WebView x, WebResourceRequest r) {
                 String h = r.getUrl().getHost(); if (!r.isForMainFrame() || nuestra(r.getUrl().toString())) return false; if (h != null && h.matches("(.+\\.)?(youtube\\.com|google\\.[a-z.]{2,6})")) return false; afuera(r.getUrl().toString()); return true; // para iniciar sesión hay que pasar por Google
             }
@@ -132,6 +132,20 @@ public class Motor extends Application implements Descargas.Avisar {
             @Override public boolean onRenderProcessGone(WebView x, RenderProcessGoneDetail d) { Log.w("SimplyMusic", "página cerrada por " + (d.didCrash() ? "una falla" : "falta de memoria")); if (x == web) hilo.post(() -> revivir()); return true; }
         });
         return w;
+    }
+
+    /** Sin una ventana, el navegador da la página por oculta y pausa la música. Al cerrarse la pantalla se le pone una propia, que no se ve. */
+    private Presentation aparte; private android.hardware.display.VirtualDisplay lienzo;
+    void sinVentana() {
+        if (web == null || web.getParent() != null) return;
+        try {
+            lienzo = getSystemService(android.hardware.display.DisplayManager.class).createVirtualDisplay("SimplyMusic", 360, 640, 160, null, 0); // sin superficie: no dibuja nada
+            aparte = new Presentation(this, lienzo.getDisplay()); aparte.setContentView(web); aparte.show();
+        } catch (RuntimeException e) { Log.w("SimplyMusic", "ventana aparte", e); conVentana(); }
+    }
+    void conVentana() {
+        if (web != null && web.getParent() != null) ((android.view.ViewGroup) web.getParent()).removeView(web);
+        if (aparte != null) { try { aparte.dismiss(); } catch (RuntimeException e) { /* ya no estaba */ } aparte = null; } if (lienzo != null) { lienzo.release(); lienzo = null; }
     }
 
     /** Android cerró la página, casi siempre por falta de memoria. Si había música, sigue con la misma canción; si vuelve a pasar enseguida, ya no insiste. */
@@ -250,17 +264,25 @@ public class Motor extends Application implements Descargas.Avisar {
     }
 
     private void mandar(String tipo, String clave, Object valor) { try { JSONObject o = new JSONObject().put("tipo", tipo); if (clave != null) o.put(clave, valor); enviar(o); } catch (JSONException e) { /* no pasa con texto */ } }
-    void orden(String o) { if (!transmitir.orden(o)) mandar("orden", "orden", o); }
+    void orden(String o) { if (!o.equals("pausa")) reabrir(); if (!transmitir.orden(o)) mandar("orden", "orden", o); }
 
     /** Se quitó la notificación o se cerró la app: la música se detiene de verdad. Las descargas siguen. */
-    void detener() { transmitir.detener(); cerrado = true; mandar("pausar", null, null); cambio(); }
+    void detener() {
+        transmitir.detener(); seg = ahora(); segCuando = SystemClock.elapsedRealtime(); cerrado = true; cerradoCuando = segCuando; sonando = false; avanza = false; // manda la app: si la página tarda en obedecer, los controles no se quedan trabados
+        mandar("pausar", null, null); guardarSesion(); cambio();
+    }
+    private long cerradoCuando = -60000; void reabrir() { cerradoCuando = -60000; }
+
+    /** El navegador escribe la sesión cada 30 s. Si Android cierra la app antes, se pierde y hay que volver a entrar: se guarda al salir. */
+    void guardarSesion() { if (web == null) return; CookieManager c = galletas(); fotos.execute(c::flush); }
 
     /** Falta memoria en el aparato: si no está sonando nada, el reproductor se cierra y luego sigue donde iba. */
     @Override public void onTrimMemory(int nivel) { super.onTrimMemory(nivel); if (nivel >= TRIM_MEMORY_BACKGROUND || nivel == TRIM_MEMORY_RUNNING_CRITICAL) { if (puerto != null && !sonando) mandar("poca-memoria", null, null); } }
 
     /** Lo que suena, contado por la interfaz. */
     private void suena(JSONObject d) {
-        if (enCast()) return; String t = d.optString("titulo"), a = d.optString("artista"), f = d.optString("foto"); boolean antes = sonando, otra = !t.equals(titulo) || !a.equals(artista) || Math.abs(dura - d.optDouble("dura", 0)) > .5;
+        if (enCast()) return; if (cerrado && d.optBoolean("suena") && SystemClock.elapsedRealtime() - cerradoCuando < 3000) { mandar("pausar", null, null); return; } // todavía no se enteraba de que se cerró
+        String t = d.optString("titulo"), a = d.optString("artista"), f = d.optString("foto"); boolean antes = sonando, otra = !t.equals(titulo) || !a.equals(artista) || Math.abs(dura - d.optDouble("dura", 0)) > .5;
         idActual = d.optString("id"); titulo = t; artista = a; sonando = d.optBoolean("suena"); avanza = d.optBoolean("avanza"); seg = d.optDouble("seg", 0); dura = d.optDouble("dura", 0); segCuando = SystemClock.elapsedRealtime(); if (sonando) { pedida = null; if (!antes) cerrado = false; }
         if (!f.equals(fotoActual)) { fotoActual = f; caratula = null; otra = true; int v = ++vueltaFoto; if (!f.isEmpty()) fotos.execute(() -> { Bitmap b = bajarFoto(f); hilo.post(() -> { if (v == vueltaFoto && b != null) { caratula = b; cambio(); } }); }); }
         if (otra || antes != sonando) cambio(); else posicion();

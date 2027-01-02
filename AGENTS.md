@@ -1,7 +1,7 @@
 # Guía para continuar SimplyMusic
 
 Para cualquier persona o agente de IA que retome el proyecto. Lee esto y después [PROGRESO.md](PROGRESO.md), que tiene el
-estado, las decisiones y lo que falta. Las ideas para las próximas versiones están en [SIGUIENTES.md](SIGUIENTES.md); la 1.7.0 es la estable. El código, los comentarios y los textos de la app están en español.
+estado, las decisiones y lo que falta. Las ideas para las próximas versiones están en [SIGUIENTES.md](SIGUIENTES.md); la 1.7.1 es la estable (1.7.0 en Windows). El código, los comentarios y los textos de la app están en español.
 
 ## Mapa
 
@@ -67,7 +67,7 @@ Para Chromecast, `Cast.java` se compila y se prueba en la PC contra un aparato s
 
 ## Versión experimental
 
-La estable es la 1.7.0: `pc/app` en Windows, `app.simplymusic` en el celular y `app.simplymusic.tv` en la tele. Para probar algo nuevo sin tocarla:
+La estable es la 1.7.1 (en Windows, 1.7.0): `pc/app` en Windows, `app.simplymusic` en el celular y `app.simplymusic.tv` en la tele. Para probar algo nuevo sin tocarla:
 
 - **Windows:** `pc\compilar.ps1 -beta` crea `pc/beta`, con otra sesión y otra carpeta de música.
 - **Celular:** en la rama `experimental`, agrega `applicationIdSuffix = '.beta'` al sabor `celular` y pon "SimplyMusic Beta" en `movil/app/src/celular/res/values/nombre.xml`.
