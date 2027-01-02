@@ -9,13 +9,13 @@ own, with offline downloads. Documentation is in Spanish.*
 
 ## Descargar
 
-La versión estable es la **1.7.1** (en Windows, la 1.7.0, que no tenía las fallas corregidas). Las anteriores están en [Releases](https://github.com/osvrangel03-ranger/SimplyMusic/releases).
+La versión estable es la **1.7.2**. Las anteriores están en [Releases](https://github.com/osvrangel03-ranger/SimplyMusic/releases).
 
 | Aparato | Archivo | Necesita |
 | --- | --- | --- |
-| Celular Android | [SimplyMusic-1.7.1.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.1/SimplyMusic-1.7.1.apk) | 64 bits, Android 8 o más nuevo |
-| Windows | [SimplyMusic-Windows-1.7.0.zip](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.0/SimplyMusic-Windows-1.7.0.zip) | Windows 10 u 11 de 64 bits. Para descargar música, también Node y FFmpeg |
-| Android TV | [SimplyMusic-TV-1.7.1.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.1/SimplyMusic-TV-1.7.1.apk) | Android 8 o más nuevo |
+| Celular Android | [SimplyMusic-1.7.2.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.2/SimplyMusic-1.7.2.apk) | 64 bits, Android 8 o más nuevo |
+| Windows | [SimplyMusic-Windows-1.7.2.zip](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.2/SimplyMusic-Windows-1.7.2.zip) | Windows 10 u 11 de 64 bits. Para descargar música, también Node y FFmpeg |
+| Android TV | [SimplyMusic-TV-1.7.2.apk](https://github.com/osvrangel03-ranger/SimplyMusic/releases/download/v1.7.2/SimplyMusic-TV-1.7.2.apk) | Android 8 o más nuevo |
 
 ## Qué hace
 

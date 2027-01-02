@@ -13,9 +13,9 @@ Lo marcado como **por comprobar** no se ha probado: haz primero una prueba peque
 **¿Se está sobrecargando la app?** La 1.6 ya agregó Chromecast y televisión, que son las partes con más cosas que pueden fallar. Antes de sumar algo, conviene usarla unos días.
 Una función por versión, y no empezar la siguiente hasta que el autor confirme la anterior en su PC y en su S23.
 
-## La 1.7.1 es la versión estable (1.7.0 en Windows)
+## La 1.7.2 es la versión estable
 
-- Etiqueta de Git: `v1.7.1`. La anterior es `v1.7.0-estable`.
+- Etiqueta de Git: `v1.7.2`. La anterior es `v1.7.1`.
 - Lo que siga es **experimental** hasta que el autor lo apruebe. Trabaja en una rama `experimental` y pásala a `main` después.
 - Mantén separada la versión de prueba, como explica [AGENTS.md](AGENTS.md#versión-experimental): otra app en el teléfono, `pc/beta` en Windows y la carpeta `Música/SimplyMusic Beta`.
 - Android no deja instalar una versión anterior encima de una nueva: habría que desinstalar, y eso borra la biblioteca del Modo Simply.

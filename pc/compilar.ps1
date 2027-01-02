@@ -8,8 +8,8 @@ New-Item -ItemType Directory -Force $out | Out-Null
 # Lo que ya es igual no se copia: así se puede compilar con la app abierta.
 function Copy-Nuevo($de, $a) { if (-not (Test-Path $a) -or (Get-FileHash $de).Hash -ne (Get-FileHash $a).Hash) { Copy-Item $de $a -Force } }
 foreach ($d in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','WebView2Loader.dll') { Copy-Nuevo "$vs\Common7\IDE\PrivateAssemblies\$d" "$out\$d" }
-New-Item -ItemType Directory -Force "$out\iconos" | Out-Null; Copy-Nuevo "$PSScriptRoot\icono.ico" "$out\iconos\principal.ico"
-Get-ChildItem "$PSScriptRoot\iconos\*.ico" | ForEach-Object { Copy-Nuevo $_.FullName "$out\iconos\$($_.Name)" }
+New-Item -ItemType Directory -Force "$out\iconos" | Out-Null; Copy-Nuevo "$PSScriptRoot\icono.ico" "$out\iconos\principal-cassette.ico"
+Get-ChildItem "$PSScriptRoot\iconos\*.ico" | ForEach-Object { Copy-Nuevo $_.FullName "$out\iconos\$($_.BaseName)-cassette.ico" }
 Copy-Item "$PSScriptRoot\pagina.js","$PSScriptRoot\interfaz.js" $out -Force
 New-Item -ItemType Directory -Force "$out\web" | Out-Null; Copy-Item "$PSScriptRoot\local.html" "$out\web" -Force
 # Para actualizar yt-dlp: cambia la versión y su suma (archivo SHA2-256SUMS de esa versión) y borra el .exe.

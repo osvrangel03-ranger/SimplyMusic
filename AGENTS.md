@@ -1,7 +1,7 @@
 # Guía para continuar SimplyMusic
 
 Para cualquier persona o agente de IA que retome el proyecto. Lee esto y después [PROGRESO.md](PROGRESO.md), que tiene el
-estado, las decisiones y lo que falta. Las ideas para las próximas versiones están en [SIGUIENTES.md](SIGUIENTES.md); la 1.7.1 es la estable (1.7.0 en Windows). El código, los comentarios y los textos de la app están en español.
+estado, las decisiones y lo que falta. Las ideas para las próximas versiones están en [SIGUIENTES.md](SIGUIENTES.md); la 1.7.2 es la estable. El código, los comentarios y los textos de la app están en español.
 
 ## Mapa
 
@@ -20,7 +20,7 @@ estado, las decisiones y lo que falta. Las ideas para las próximas versiones es
 | `…/Descargas.java` | Lo mismo que `Descargas.cs`. **Si cambias uno, cambia el otro**, salvo las carpetas por playlist, que solo existen en Windows |
 | `…/ServidorLocal.java` | Sirve la música y la página sin internet en 127.0.0.1, con una clave que cambia en cada arranque |
 | `movil/app/src/main/assets/ext/` | `inicio.js` (mensajes, modo y tema) y `aparato.js`, uno por versión. El resto se copia de `pc/` |
-| `pc/icono.py` | Genera todos los iconos (Windows, Android y los que se eligen en el celular) y el trazo `NOTA` de `pagina.js`. Después corre `logo/banner.py`, el banner de la tele |
+| `pc/icono.py` | Genera todos los iconos (Windows, Android y los que se eligen en el menú) y los trazos `ICONO` y `SELLO` de `pagina.js`. Después corre `logo/banner.py`, el banner de la tele |
 | `…/Ventana.java` | La pantalla que Android abre. `.Pantalla` y `.IconoAzul`, etc. son alias del manifiesto, uno por icono: **no les cambies el nombre**, el teléfono los recuerda. Para abrir la app desde el código usa `Ventana.class` |
 
 Los `.js` de `pc/` se editan solo ahí; Gradle los copia a Android al compilar. Lo que `interfaz.js` use de la página debe existir también en `ligera.js`.
@@ -67,7 +67,7 @@ Para Chromecast, `Cast.java` se compila y se prueba en la PC contra un aparato s
 
 ## Versión experimental
 
-La estable es la 1.7.1 (en Windows, 1.7.0): `pc/app` en Windows, `app.simplymusic` en el celular y `app.simplymusic.tv` en la tele. Para probar algo nuevo sin tocarla:
+La estable es la 1.7.2: `pc/app` en Windows, `app.simplymusic` en el celular y `app.simplymusic.tv` en la tele. Para probar algo nuevo sin tocarla:
 
 - **Windows:** `pc\compilar.ps1 -beta` crea `pc/beta`, con otra sesión y otra carpeta de música.
 - **Celular:** en la rama `experimental`, agrega `applicationIdSuffix = '.beta'` al sabor `celular` y pon "SimplyMusic Beta" en `movil/app/src/celular/res/values/nombre.xml`.

@@ -74,16 +74,17 @@ class SimplyMusic : Window
 
     // --- Icono de la app: la ventana, Inicio, el escritorio y la barra de tareas. Cada icono es un archivo de "iconos": Windows recuerda el dibujo
     // por su ruta, y por eso el de los accesos directos no se actualiza si solo cambia el .exe.
+    const string DIBUJO = "-cassette.ico"; // si cambia el dibujo, cambia también este nombre aquí y en compilar.ps1
     static readonly string[] Iconos = { "principal", "azul", "verde", "morado", "naranja", "rojo", "negro" };
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern void SHChangeNotify(int que, uint como, string a, IntPtr b);
     string IconoElegido { get { var i = Ajuste("icono"); return Iconos.Contains(i) ? i : "principal"; } }
     void PonerIcono()
     {
-        var ico = Path.Combine(Carpeta, "iconos", IconoElegido + ".ico"); if (!File.Exists(ico)) return;
+        var ico = Path.Combine(Carpeta, "iconos", IconoElegido + DIBUJO); if (!File.Exists(ico)) return;
         try { Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri(ico), System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad); } catch (Exception) { }
         var datos = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData); // en las pruebas no se tocan los accesos reales
         var donde = salida != null ? new[] { salida + "-accesos" } : new[] { Environment.GetFolderPath(Environment.SpecialFolder.Programs), Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Path.Combine(datos, @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar") };
-        var hilo = new Thread(() => { try { lock (Iconos) foreach (var d in donde.Where(Directory.Exists)) foreach (var f in Directory.GetFiles(d, "*.lnk")) if (ico.EndsWith("\\" + IconoElegido + ".ico")) Acceso(f, ico); } catch (Exception) { } }); hilo.SetApartmentState(ApartmentState.STA); hilo.IsBackground = true; hilo.Start();
+        var hilo = new Thread(() => { try { lock (Iconos) foreach (var d in donde.Where(Directory.Exists)) foreach (var f in Directory.GetFiles(d, "*.lnk")) if (ico.EndsWith("\\" + IconoElegido + DIBUJO)) Acceso(f, ico); } catch (Exception) { } }); hilo.SetApartmentState(ApartmentState.STA); hilo.IsBackground = true; hilo.Start();
     }
     // Solo se cambian los accesos que abren esta misma copia de la app.
     static void Acceso(string f, string ico)

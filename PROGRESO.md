@@ -1,7 +1,7 @@
 # SimplyMusic: estado y decisiones
 
 - **Estado:** en uso en Windows y en Android (Samsung S23) desde el 2026-12-25. Código abierto bajo GPL-3.0
-- **Versión estable:** 1.7.1 en Android y TV (etiqueta `v1.7.1`), publicada a petición del autor el 2027-01-01. Windows sigue en la 1.7.0, sin cambios. La anterior es la 1.7.0 (`v1.7.0-estable`)
+- **Versión estable:** 1.7.2 (etiqueta `v1.7.2`), publicada a petición del autor el 2027-01-01. La anterior es la 1.7.1 (`v1.7.1`, solo Android y TV)
 - **Para retomarlo:** empieza por [AGENTS.md](AGENTS.md). Ideas y cómo hacerlas: [SIGUIENTES.md](SIGUIENTES.md)
 - **Inicio:** 2026-12-25
 
@@ -254,3 +254,11 @@ El autor reportó en su S23 dos fallos nuevos de la 1.7.0, los dos por el cambio
 - Probado en el Redmi: cerrar sonando, cerrar cargando, 3 ciclos de abrir y cerrar, reproducir, pausar y seguir sin ventana, 50 s en segundo plano con 2 cambios de canción.
 - La versión de TV se probó en el Redmi: abre, toca, y cerrar y reproducir sin ventana funcionan.
 - [ ] Falta en el S23: con la cuenta real (la sesión) y con los controles de Samsung.
+
+## 1.7.2 (2027-01-01): icono nuevo, publicada
+- El autor confirmó que la 1.7.1 va bien en su S23. Pidió cambiar el icono porque la corchea se parecía al símbolo de TikTok.
+- **Logo:** un cassette de frente que ocupa todo el cuadro (C1 de `logo/cassette2.png`; las primeras propuestas están en `logo/cassette.png`). Se conservan los siete colores. Lo genera `pc/icono.py`.
+- En notificaciones, widgets y portada va una versión de una sola tinta; a 32 puntos o menos pierde los detalles.
+- Windows: los `.ico` se llaman ahora `*-cassette.ico`, para que no muestre el dibujo viejo que recuerda por su ruta.
+- Visto en el Redmi: icono, notificación, portada y menú. En el Redmi solo queda la app 1.7.2.
+- [ ] Falta que el autor lo vea en su S23.
